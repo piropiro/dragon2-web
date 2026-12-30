@@ -26,7 +26,8 @@ const view = new View(game, map, info);
 
 // ---- レイアウト ----
 function layout(): void {
-  const W = innerWidth, H = innerHeight;
+  // innerWidth は中身がはみ出すと広がるので、回転した後に古い幅へ引きずられる
+  const { clientWidth: W, clientHeight: H } = $('app');
   view.compact = W < 700 || H < 520;
   const wide = view.compact && W > H;
 

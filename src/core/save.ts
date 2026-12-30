@@ -126,7 +126,7 @@ export function restore(data: unknown): { progress: Progress; bodies: Body[]; sa
     const b = fill(new Body(), src);
     if (b.name.length > 40 || !Object.hasOwn(MOVE_TYPES, b.moveType)) fail(b.name);
     if (!['CHARA', 'CLASS', 'WEPON', 'ARMOR', 'ITEM', 'DOLL', 'WAZA'].includes(b.kind) || !['NONE', 'BLUE', 'RED', 'GREEN'].includes(b.color)) fail(b.name);
-    if (b.atk.length !== 6 || !b.atk.every((n) => !!ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(ATTR_TEXT, a))) fail(b.name);
+    if ((b.atk.length !== 6 && b.atk.length !== 7) || !b.atk.every((n) => !!ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(ATTR_TEXT, a))) fail(b.name);
     if (b.x < 0 || b.x > 19 || b.y < 0 || b.y > 14 || b.img < 0 || b.img > 179 || b.hpMax < 0) fail(b.name);
     b.newType();
     return b;

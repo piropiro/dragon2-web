@@ -47,6 +47,8 @@ export const ctx = {
    * ここでは SLEEP に直した。原作との比較テストでだけ ANTI_SLEEP に切り替える。
    */
   sleeping: 'SLEEP' as Attr,
+  /** マテリアルを小物と別の枠に装備する。原作は同じ枠なので、原作との比較テストでだけ false にする */
+  materialSlot: true,
 };
 
 export const isSleeping = (b: Body): boolean => b.isType(ctx.sleeping);

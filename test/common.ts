@@ -5,11 +5,14 @@ import init from '../assets/data/init.json';
 import campMap from '../assets/data/camp.txt';
 import { STAGES } from '../src/ui/stages';
 import { Body } from '../src/core/types';
+import { ctx } from '../src/core/context';
 import golden from './fixtures/golden.json';
 
 export { attackData };
 const parse = (t: string): number[][] => t.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
-export const slots = parse(campMap);
+/** 原作にはマテリアルの枠がない。比較のために元の形へ戻す */
+ctx.materialSlot = false;
+export const slots = parse(campMap).map((r, y) => ([1, 4, 7, 10].includes(y) ? r.map((n, x) => (x === 6 || x === 13 ? 0 : n)) : r));
 export const rows = (n: number): number[][] => parse(STAGES[n - 1].map);
 /** 'init' または 'E01' など */
 export const bodies = (f: string): Body[] => (f === 'init' ? init as Record<string, unknown>[] : STAGES[Number(f.slice(1)) - 1].enemies).map(Body.from);

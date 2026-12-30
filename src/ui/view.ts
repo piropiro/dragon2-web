@@ -12,8 +12,8 @@ const canvas = (w: number, h: number): [HTMLCanvasElement, G] => {
 };
 
 const CELL = 32;
-/** 小さい画面のキャンプの寸法。編成5行の下に、倉庫を横12マスに詰めて並べる */
-const HEAD = 18, CAMP_W = 12 * CELL, STORE_Y = HEAD * 2 + 5 * CELL, CAMP_H = STORE_Y + 7 * CELL;
+/** 小さい画面のキャンプの寸法。編成5行の下に、倉庫を横に2つ並べる。真ん中の1列は空ける */
+const HEAD = 18, CAMP_W = 13 * CELL, STORE_Y = HEAD * 2 + 5 * CELL, CAMP_H = STORE_Y + 7 * CELL;
 
 /** マップと情報パネルの描画。小さい画面ではパネルを下の専用欄に出す */
 export class View {
@@ -77,11 +77,11 @@ export class View {
   cellAt(u: number, v: number): Point | null {
     const px = this.rect.x + u * this.rect.w, py = this.rect.y + v * this.rect.h;
     if (!this.isPacked) return { x: mid(0, Math.floor(px / CELL), 19), y: mid(0, Math.floor(py / CELL), 14) };
-    const i = mid(0, Math.floor(px / CELL), 11);
+    const i = mid(0, Math.floor(px / CELL), 12);
     if (py >= HEAD && py < HEAD + 5 * CELL) return { x: 1 + i, y: 1 + 3 * Math.floor((py - HEAD) / CELL) };
-    if (py < STORE_Y) return null;
+    if (py < STORE_Y || i === 6) return null;
     const j = mid(0, Math.floor((py - STORE_Y) / CELL), 6);
-    return { x: 14 + (i % 6), y: 1 + j * 2 + (i >= 6 ? 1 : 0) };
+    return { x: 14 + (i % 7), y: 1 + j * 2 + (i > 6 ? 1 : 0) };
   }
   /** 小さい画面のキャンプ: 元の画面からマスを並べ直す */
   private pack(): void {
@@ -90,8 +90,8 @@ export class View {
     g.fillStyle = '#1b2340';
     g.fillRect(0, 0, CAMP_W, CAMP_H);
     const put = (x: number, y: number, dx: number, dy: number): void => g.drawImage(src, x * CELL, y * CELL, CELL, CELL, dx, dy, CELL, CELL);
-    for (let k = 0; k < 5; k++) for (let i = 0; i < 12; i++) put(1 + i, 1 + 3 * k, i * CELL, HEAD + k * CELL);
-    for (let y = 1; y <= 14; y++) for (let i = 0; i < 6; i++) put(14 + i, y, (i + (y % 2 ? 0 : 6)) * CELL, STORE_Y + ((y - 1) >> 1) * CELL);
+    for (let k = 0; k < 5; k++) for (let i = 0; i < 13; i++) put(1 + i, 1 + 3 * k, i * CELL, HEAD + k * CELL);
+    for (let y = 1; y <= 14; y++) for (let i = 0; i < 6; i++) put(14 + i, y, (i + (y % 2 ? 0 : 7)) * CELL, STORE_Y + ((y - 1) >> 1) * CELL);
   }
   private fit(c: HTMLCanvasElement): number {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -128,7 +128,7 @@ export class View {
       g.fillText('レギュラー', 4, HEAD / 2 + 1);
       g.fillText('補欠', 7 * CELL + 4, HEAD / 2 + 1);
       g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
-      g.fillText('▼ 右下の赤枠はごみ箱', 6 * CELL + 4, STORE_Y - HEAD / 2 + 1);
+      g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
     }
     if (game.scene === 'skills') {
       g.font = '16px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';

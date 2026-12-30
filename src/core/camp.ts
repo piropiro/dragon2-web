@@ -1,6 +1,6 @@
 import { Body, BodyKind, GameColor, Point } from './types';
 import { ctx, weaponGroup } from './context';
-import { Equip } from './equip';
+import { Equip, isMaterial, slotCount } from './equip';
 
 /** キャンプから画面側に依頼する処理 */
 export interface CampView {
@@ -15,6 +15,7 @@ export interface CampView {
 const KIND_TEXT: Record<BodyKind, string> = { CLASS: '職業', WEPON: '武器', ARMOR: '防具', ITEM: '小物', DOLL: '人形', WAZA: '技説明', CHARA: '仲間' };
 /** 装備品ごとの、キャラから数えた位置 */
 const OFFSET: Partial<Record<BodyKind, number>> = { CLASS: 1, WEPON: 2, ARMOR: 3, ITEM: 4 };
+const inMaterialSlot = (b: Body): boolean => ctx.materialSlot && isMaterial(b);
 export const DOLL_ROW = 13;
 /** 枠の種類（マップ層1の値） */
 const FREE = 0, SLOT = 1, FIXED = 2, DUST = 3;
@@ -179,7 +180,7 @@ export class Camp {
   private putSlot(p: Point): void {
     const b = this.held!;
     if (this.at(p)) return;
-    const off = OFFSET[b.kind];
+    const off = inMaterialSlot(b) ? 5 : OFFSET[b.kind];
     if (b.kind === 'CHARA') {
       if (p.x === 1 || p.x === 8) {
         if (this.withItems) { this.putGroup(p, this.group); return; }
@@ -203,7 +204,7 @@ export class Camp {
     this.reject(b);
   }
   private warn(s: string): void { this.view.notice(s, 'RED', 1000); }
-  private reject(b: Body): void { this.warn(`そこに${KIND_TEXT[b.kind]}は置けません`); }
+  private reject(b: Body): void { this.warn(`そこに${inMaterialSlot(b) ? 'マテリアル' : KIND_TEXT[b.kind]}は置けません`); }
   private fits(owner: Body, b: Body): boolean {
     const a = ctx.attacks[owner.atk[0]].attackN1, n = ctx.attacks[b.atk[0]].attackN1;
     if (a === 0 || n === 0) return true;
@@ -215,7 +216,7 @@ export class Camp {
   // ---- キャラと装備をまとめて動かす ----
   private pickGroup(p: Point): (Body | null)[] {
     const V = ctx.V, group: (Body | null)[] = [null];
-    for (let k = 1; k <= 4; k++) {
+    for (let k = 1; k <= slotCount(); k++) {
       const b = (group[k] = this.equip.search(p.x + k, p.y));
       if (!b) continue;
       V.set(2, 0, p.x + k, p.y, 0);
@@ -230,7 +231,7 @@ export class Camp {
   }
   private putGroup(p: Point, group: (Body | null)[]): void {
     const V = ctx.V, b = group[0]!;
-    for (let k = 1; k <= 4; k++) {
+    for (let k = 1; k <= slotCount(); k++) {
       const e = group[k];
       if (!e) continue;
       this.bodies.push(e);
@@ -298,7 +299,7 @@ export class Camp {
     }
     const kind = ctx.V.get(1, 0, p.x, p.y);
     if (kind === DUST) this.view.showSlot(p, 7);
-    else if (kind === SLOT || kind === 4) this.view.showSlot(p, p.x === 1 ? 0 : p.x === 8 ? 1 : ((p.x - 1) % 7) + 1);
+    else if (kind === SLOT || kind === 4) this.view.showSlot(p, p.x === 1 ? 0 : p.x === 8 ? 1 : p.x === 6 || p.x === 13 ? 12 : ((p.x - 1) % 7) + 1);
   }
 
   // ---- 入力 ----

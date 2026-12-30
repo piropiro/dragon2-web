@@ -8,7 +8,7 @@ import { AnimeData, AttackData, Body, GameColor, Point } from '../core/types';
 import { UnitWorks, ctx, isSleeping } from '../core/context';
 import { UnitMap } from '../core/unitmap';
 import { Attack } from '../core/attack';
-import { Equip, randomizeEnemies } from '../core/equip';
+import { Equip, randomizeEnemies, splitMaterials } from '../core/equip';
 import { Material, Summon, Treasure } from '../core/field';
 import { enemyMove, isAuto } from '../core/enemy';
 import { turnChange } from '../core/turn';
@@ -127,6 +127,7 @@ export class Game implements UnitWorks, CampView {
     const s = restore(data);
     this.progress = s.progress;
     this.clock = Date.now();
+    splitMaterials(s.bodies);
     this.equip = new Equip(s.bodies);
     this.campStart();
   }

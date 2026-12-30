@@ -28,7 +28,7 @@ export class View {
 
   constructor(private game: Game, readonly main: HTMLCanvasElement, readonly info: HTMLCanvasElement) {}
 
-  get infoH(): number { return this.game.scene === 'camp' ? 132 : 184; }
+  get infoH(): number { return this.game.scene === 'battle' ? 184 : 132; }
   private get isPacked(): boolean { return this.compact && this.game.scene === 'camp'; }
 
   /** 使える大きさから映す範囲を決め、表示サイズ（CSS px）を返す */
@@ -36,7 +36,7 @@ export class View {
     const { scene, area: a } = this.game;
     let r = { x: 0, y: 0, w: 640, h: 480 };
     if (this.isPacked) r = { x: 0, y: 0, w: CAMP_W, h: CAMP_H };
-    else if (this.compact && scene === 'battle') r = { x: a.x * CELL, y: a.y * CELL, w: a.w * CELL, h: a.h * CELL };
+    else if (this.compact && (scene === 'battle' || scene === 'skills')) r = { x: a.x * CELL, y: a.y * CELL, w: a.w * CELL, h: a.h * CELL };
     let s = Math.min(availW / r.w, availH / r.h);
     if (!this.compact) s = Math.min(s, 2.5);
     // 1マスが指で押せないほど小さくなるなら、一部だけを映して動かす
@@ -130,6 +130,16 @@ export class View {
       g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
       g.fillText('▼ 右下の赤枠はごみ箱', 6 * CELL + 4, STORE_Y - HEAD / 2 + 1);
     }
+    if (game.scene === 'skills') {
+      g.font = '16px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+      g.textBaseline = 'middle';
+      for (const t of game.titles) {
+        g.fillStyle = '#1b2340';
+        g.fillRect(r.x, t.y * CELL, r.w, CELL);
+        g.fillStyle = '#fff';
+        g.fillText(t.text, CELL, (t.y + 0.5) * CELL + 1);
+      }
+    }
     if (game.scene !== 'title') {
       game.help.locate(game.cursor, false);
       if (!this.compact) {
@@ -166,7 +176,7 @@ export class View {
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, View.INFO_W, this.infoH);
     if (game.scene === 'title') return;
-    if (game.scene === 'camp') {
+    if (game.scene !== 'battle') {
       this.panel(g, game.sp, 2, 2);
       if (game.helpOn) { g.save(); g.translate(166, 2); game.help.drawNarrow(g); g.restore(); }
       return;

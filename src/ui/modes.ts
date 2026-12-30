@@ -1,10 +1,10 @@
-import { Body, Point } from '../core/types';
+import { Body, Point, mid } from '../core/types';
 import { ctx, isSleeping } from '../core/context';
 import { Fight } from '../core/fight';
 import { Walk, TILE } from '../core/walk';
 import { HELP } from '../core/texts';
 import { tutorial } from '../core/tutorial';
-import { DOLL_ROW } from '../core/camp';
+import { DOLL_ROW, skillNote } from '../core/camp';
 import type { Game } from './game';
 
 /** 画面のボタン。スマホでは大きなボタンとして並ぶ */
@@ -366,7 +366,7 @@ export class CampMode extends Mode {
   override isQuick(): boolean { return !!this.camp.held && this.camp.held.kind !== 'CLASS'; }
 
   sort(): void { this.do(() => { if (this.camp.release()) this.camp.sort(); }); }
-  notes(): void { this.do(() => { if (this.camp.release()) this.camp.skillNotes(); }); }
+  notes(): void { this.game.skillStart(); }
   dust(): void { this.do(() => { if (this.camp.release()) this.camp.removeDust(); }); }
 
   override actions(): Action[] {
@@ -385,4 +385,52 @@ export class CampMode extends Mode {
       { label: '出撃', primary: true, run: () => this.game.hooks.depart() },
     ];
   }
+}
+
+/** 技リスト。キャラの右に、そのキャラが使える技のアイコンを並べる */
+export class SkillMode extends Mode {
+  private cells: { x: number; y: number; body: Body }[] = [];
+  /** キャンプに戻ったときのカーソルの場所 */
+  private home = this.game.cursor;
+
+  override enter(): void {
+    const { game } = this, V = ctx.V, equip = game.camp!.equip;
+    for (let p = 0; p < 6; p++) V.clear(p, 0, 0);
+    game.titles = [];
+    let y = 0;
+    for (const [text, x, rows] of [['レギュラー', 1, [1, 4, 7, 10]], ['ドール', 1, [DOLL_ROW]], ['補欠', 8, [1, 4, 7, 10]]] as [string, number, number[]][]) {
+      const units = rows.map((r) => equip.search(x, r)).filter((b): b is Body => !!b);
+      if (units.length === 0) continue;
+      game.titles.push({ text, y: y++ });
+      for (const b of units) {
+        equip.equip(b);
+        const notes = b.atk.filter((n) => n !== 0).map((n) => skillNote(n));
+        [b, ...notes].forEach((body, i) => {
+          this.cells.push({ x: 1 + i, y, body });
+          V.set(1, 0, 1 + i, y, i === 0 ? 2 : 4);
+          V.set(2, 0, 1 + i, y, body.img);
+        });
+        y++;
+      }
+    }
+    game.area = { x: 0, y: 0, w: 9, h: Math.max(1, y) };
+    const first = this.cells.find((c) => c.body.kind === 'WAZA') ?? { x: 1, y: 1 };
+    this.hover({ x: first.x, y: first.y });
+    game.setHelp(HELP.SKILLS, 1);
+  }
+  private at(p: Point): Body | null { return this.cells.find((c) => c.x === p.x && c.y === p.y)?.body ?? null; }
+  override hover(p: Point): void {
+    const { game } = this;
+    if (p.x >= game.area.w || p.y >= game.area.h) return;
+    game.cursor = p;
+    const b = this.at(p);
+    game.showBody(b);
+    // 一覧に重ならないように右側へ出す
+    if (b) { game.sp.x = 336; game.sp.y = mid(8, p.y * 32 - 48, 288); }
+    game.paintCursor();
+  }
+  override right(): void { this.back(); }
+  override isNext(p: Point): boolean { return this.at(p)?.kind === 'WAZA'; }
+  override actions(): Action[] { return [{ label: 'キャンプ', primary: true, run: () => this.back() }]; }
+  back(): void { this.game.cursor = this.home; this.game.campStart(); }
 }

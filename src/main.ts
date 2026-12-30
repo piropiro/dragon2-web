@@ -1,6 +1,6 @@
 import { loadImages } from './ui/assets';
 import { Game } from './ui/game';
-import { BasicMode, CampMode, SetupMode } from './ui/modes';
+import { BasicMode, CampMode, SetupMode, SkillMode } from './ui/modes';
 import { closeDialog, departDialog, dialogOpen, menuDialog, resultDialog, titleDialog } from './ui/dialogs';
 import { writeSlot } from './ui/storage';
 import { ctx } from './core/context';
@@ -70,7 +70,7 @@ const arm = (id: string, run: () => void) => (): void => {
   armed = id;
   armTimer = window.setTimeout(() => { armed = ''; redraw(); }, 2500);
 };
-interface Item { id: string; label: () => string; scene: 'camp' | 'battle' | 'both'; enabled?: () => boolean; pressed?: () => boolean; run: () => void; push?: boolean; big?: boolean }
+interface Item { id: string; label: () => string; scene: 'camp' | 'skills' | 'battle' | 'both'; enabled?: () => boolean; pressed?: () => boolean; run: () => void; push?: boolean; big?: boolean }
 const campMode = (): CampMode | null => (game.mode instanceof CampMode ? game.mode : null);
 const inCamp = (): boolean => !game.busy && !!campMode();
 const items: Item[] = [
@@ -78,6 +78,7 @@ const items: Item[] = [
   { id: 'sort', scene: 'camp', label: () => '整理', big: true, enabled: inCamp, run: () => campMode()?.sort() },
   { id: 'notes', scene: 'camp', label: () => '技リスト', big: true, enabled: inCamp, run: () => campMode()?.notes() },
   { id: 'dust', scene: 'camp', label: () => (armed === 'dust' ? 'もう一度押す' : 'ごみ箱を空に'), enabled: () => inCamp() && game.camp!.dustCount() > 0, run: arm('dust', () => campMode()?.dust()) },
+  { id: 'camp', scene: 'skills', label: () => 'キャンプ', big: true, run: () => { if (game.mode instanceof SkillMode) game.mode.back(); } },
   { id: 'start', scene: 'battle', label: () => (game.mode instanceof SetupMode ? '戦闘開始' : 'ターン終了'), big: true,
     enabled: () => !game.busy && (game.mode instanceof SetupMode || game.mode instanceof BasicMode),
     run: () => { if (game.mode instanceof SetupMode) game.mode.begin(); else game.playerTurnEnd(); } },
@@ -104,7 +105,7 @@ function renderButtons(): void {
     if (b.textContent !== label) b.textContent = label;
     b.disabled = !(it.enabled?.() ?? true);
     if (it.pressed) b.setAttribute('aria-pressed', String(it.pressed()));
-    b.hidden = (!!it.big && view.compact) || (it.scene !== 'both' && it.scene !== game.scene);
+    b.hidden = (!!it.big && view.compact) || (it.scene !== 'both' && it.scene !== game.scene) || (it.id === 'menu' && game.scene === 'skills');
   });
   if (!view.compact) return;
   const list = game.busy ? [] : game.mode.actions();

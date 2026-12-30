@@ -103,7 +103,7 @@ export class Camp {
     this.store(items.sort(by), false);
     this.store(notes.sort(by), true);
   }
-  /** 出撃メンバーが使える技の説明書を倉庫に並べる */
+  /** 出撃メンバーが使える技の説明書を倉庫に並べる。画面では技リスト（SkillMode）に替えたので、原作との比較テストだけが使う */
   skillNotes(): void {
     const list: Body[] = [];
     for (const x of [1, 8]) for (let y = 1; y <= DOLL_ROW; y += 3) {

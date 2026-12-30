@@ -18,7 +18,7 @@ import { Camp, CampView } from '../core/camp';
 import { Progress, SaveData, makeSave, restore, stageName } from '../core/save';
 import { Anime } from './anime';
 import { HPPanel, HelpPanel, LargePanel, MessagePanel, StatusPanel, TagPanel } from './panels';
-import { BasicMode, CampMode, EndMode, FightMode, Mode, SetupMode, TitleMode, WaitMode, WalkMode } from './modes';
+import { BasicMode, CampMode, EndMode, FightMode, Mode, SetupMode, SkillMode, TitleMode, WaitMode, WalkMode } from './modes';
 
 const parseMap = (text: string): number[][] => text.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
 const makeBodies = (list: unknown): Body[] => (list as Record<string, unknown>[]).map(Body.from);
@@ -42,12 +42,14 @@ export class Game implements UnitWorks, CampView {
   fast = false;
   touch = false;
   helpOn = true;
-  scene: 'title' | 'camp' | 'battle' = 'title';
+  scene: 'title' | 'camp' | 'skills' | 'battle' = 'title';
   /** 場面転換の白さ 0〜1 */
   white = 0;
   result: Result | null = null;
   /** 表示する範囲（マス単位） */
   area = { x: 0, y: 0, w: 20, h: 15 };
+  /** 技リストの見出し。y はマス単位 */
+  titles: { text: string; y: number }[] = [];
 
   treasure: Treasure | null = null;
   summon: Summon | null = null;
@@ -172,6 +174,13 @@ export class Game implements UnitWorks, CampView {
     this.camp.cursor = this.cursor;
     this.progress.record(this.equip.bodies);
     this.setMode(new CampMode(this));
+  }
+  /** キャンプから技リストへ。戻るときは campStart でキャンプを組み直す */
+  skillStart(): void {
+    if (this.busy || this.scene !== 'camp') return;
+    if (!this.camp!.release()) { this.notice('掴んでいるものを置いて下さい', 'RED', 1500); return; }
+    this.scene = 'skills';
+    this.setMode(new SkillMode(this));
   }
   /** 戦利品を倉庫に入れて記録する。入りきらなかった数を返す */
   private bank(): number {

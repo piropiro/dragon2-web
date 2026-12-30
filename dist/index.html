@@ -467,7 +467,7 @@ class Game {
     white = 0;
     result = null;
     area = { x: 0, y: 0, w: 20, h: 15 };
-    titles = [];
+    skillRows = [];
     treasure = null;
     summon = null;
     material = null;
@@ -4921,7 +4921,7 @@ exports.HelpPanel = HelpPanel;
 /* src/ui/modes.ts */
 90:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SkillMode = exports.StageMode = exports.CampMode = exports.AwakenMode = exports.BerserkMode = exports.ChangeMode = exports.EndMode = exports.CardMode = exports.TalkMode = exports.FightMode = exports.WalkMode = exports.TurnEndMode = exports.BasicMode = exports.SetupMode = exports.WaitMode = exports.TitleMode = exports.Mode = void 0;
+exports.SkillMode = exports.SKILL_COLS = exports.StageMode = exports.CampMode = exports.AwakenMode = exports.BerserkMode = exports.ChangeMode = exports.EndMode = exports.CardMode = exports.TalkMode = exports.FightMode = exports.WalkMode = exports.TurnEndMode = exports.BasicMode = exports.SetupMode = exports.WaitMode = exports.TitleMode = exports.Mode = void 0;
 const types_1 = require(72);
 const context_1 = require(73);
 const fight_1 = require(81);
@@ -5480,6 +5480,7 @@ class StageMode extends Mode {
     right() { this.game.campStart(); }
 }
 exports.StageMode = StageMode;
+exports.SKILL_COLS = 5;
 class SkillMode extends Mode {
     cells = [];
     home = this.game.cursor;
@@ -5487,25 +5488,23 @@ class SkillMode extends Mode {
         const { game } = this, V = context_1.ctx.V, equip = game.camp.equip;
         for (let p = 0; p < 6; p++)
             V.clear(p, 0, 0);
-        game.titles = [];
-        let y = 0;
-        for (const [text, x, rows] of [['レギュラー', 1, [1, 4, 7, 10]], ['ドール', 1, [camp_1.DOLL_ROW]], ['補欠', 8, [1, 4, 7, 10]]]) {
-            const units = rows.map((r) => equip.search(x, r)).filter((b) => !!b);
-            if (units.length === 0)
-                continue;
-            game.titles.push({ text, y: y++ });
-            for (const b of units) {
+        const put = (x, y, body, frame) => {
+            this.cells.push({ x, y, body });
+            V.set(1, 0, x, y, frame);
+            V.set(2, 0, x, y, body.img);
+        };
+        game.skillRows = [];
+        for (const x of [1, 8])
+            for (let y = 1; y <= camp_1.DOLL_ROW; y += 3) {
+                const b = x === 8 && y === camp_1.DOLL_ROW ? null : equip.search(x, y);
+                if (!b)
+                    continue;
                 equip.equip(b);
-                const notes = b.atk.filter((n) => n !== 0).map((n) => (0, camp_1.skillNote)(n));
-                [b, ...notes].forEach((body, i) => {
-                    this.cells.push({ x: 1 + i, y, body });
-                    V.set(1, 0, 1 + i, y, i === 0 ? 2 : 4);
-                    V.set(2, 0, 1 + i, y, body.img);
-                });
-                y++;
+                put(x, y, b, 2);
+                const skills = b.atk.filter((n) => n !== 0);
+                skills.forEach((n, i) => put(x + 1 + (i % exports.SKILL_COLS), y + Math.floor(i / exports.SKILL_COLS), (0, camp_1.skillNote)(n), 4));
+                game.skillRows.push({ x, y, n: skills.length });
             }
-        }
-        game.area = { x: 0, y: 0, w: 9, h: Math.max(1, y) };
         const first = this.cells.find((c) => c.body.kind === 'WAZA') ?? { x: 1, y: 1 };
         this.hover({ x: first.x, y: first.y });
         game.setHelp(texts_1.HELP.SKILLS, 1);
@@ -5513,13 +5512,11 @@ class SkillMode extends Mode {
     at(p) { return this.cells.find((c) => c.x === p.x && c.y === p.y)?.body ?? null; }
     hover(p) {
         const { game } = this;
-        if (p.x >= game.area.w || p.y >= game.area.h)
-            return;
         game.cursor = p;
         const b = this.at(p);
         game.showBody(b);
         if (b) {
-            game.sp.x = 336;
+            game.sp.x = 456;
             game.sp.y = (0, types_1.mid)(8, p.y * 32 - 48, 288);
         }
         game.paintCursor();
@@ -5827,6 +5824,7 @@ exports.View = void 0;
 const types_1 = require(72);
 const context_1 = require(73);
 const assets_1 = require(1);
+const modes_1 = require(90);
 const canvas = (w, h) => {
     const c = document.createElement('canvas');
     c.width = w;
@@ -5852,13 +5850,14 @@ class View {
         this.info = info;
     }
     get infoH() { return this.game.scene === 'battle' ? 184 : 132; }
-    get isPacked() { return this.compact && this.game.scene === 'camp'; }
+    get isPacked() { return this.compact && (this.game.scene === 'camp' || this.game.scene === 'skills'); }
+    skillW(n) { return (modes_1.SKILL_COLS * CELL) / Math.max(modes_1.SKILL_COLS, n); }
     layout(availW, availH) {
         const { scene, area: a } = this.game;
         let r = { x: 0, y: 0, w: 640, h: 480 };
         if (this.isPacked)
             r = { x: 0, y: 0, w: CAMP_W, h: CAMP_H };
-        else if (this.compact && (scene === 'battle' || scene === 'skills'))
+        else if (this.compact && scene === 'battle')
             r = { x: a.x * CELL, y: a.y * CELL, w: a.w * CELL, h: a.h * CELL };
         let s = Math.min(availW / r.w, availH / r.h);
         if (!this.compact)
@@ -5900,6 +5899,13 @@ class View {
         if (!this.isPacked)
             return { x: (0, types_1.mid)(0, Math.floor(px / CELL), 19), y: (0, types_1.mid)(0, Math.floor(py / CELL), 14) };
         const i = (0, types_1.mid)(0, Math.floor(px / CELL), 12);
+        if (this.game.scene === 'skills') {
+            const y = 1 + 3 * Math.floor((py - HEAD) / CELL), x = i < 7 ? 1 : 8;
+            if (py < HEAD || y > 13)
+                return null;
+            const row = this.game.skillRows.find((r) => r.x === x && r.y === y), k = row ? Math.floor((px - x * CELL) / this.skillW(row.n)) : -1;
+            return row && k >= 0 && k < row.n ? { x: x + 1 + (k % modes_1.SKILL_COLS), y: y + Math.floor(k / modes_1.SKILL_COLS) } : { x: 1 + i, y };
+        }
         if (py >= HEAD && py < HEAD + 5 * CELL)
             return { x: 1 + i, y: 1 + 3 * Math.floor((py - HEAD) / CELL) };
         if (py < STORE_Y || i === 6)
@@ -5916,6 +5922,17 @@ class View {
         for (let k = 0; k < 5; k++)
             for (let i = 0; i < 13; i++)
                 put(1 + i, 1 + 3 * k, i * CELL, HEAD + k * CELL);
+        if (this.game.scene === 'skills') {
+            for (const { x, y, n } of this.game.skillRows) {
+                if (n <= modes_1.SKILL_COLS)
+                    continue;
+                const w = this.skillW(n), top = HEAD + ((y - 1) / 3) * CELL;
+                g.fillRect(x * CELL, top, modes_1.SKILL_COLS * CELL, CELL);
+                for (let k = 0; k < n; k++)
+                    g.drawImage(src, (x + 1 + (k % modes_1.SKILL_COLS)) * CELL, (y + Math.floor(k / modes_1.SKILL_COLS)) * CELL, CELL, CELL, x * CELL + k * w, top + (CELL - w) / 2, w, w);
+            }
+            return;
+        }
         for (let y = 1; y <= 14; y++)
             for (let i = 0; i < 6; i++)
                 put(14 + i, y, (i + (y % 2 ? 0 : 7)) * CELL, STORE_Y + ((y - 1) >> 1) * CELL);
@@ -5958,17 +5975,9 @@ class View {
             g.textBaseline = 'middle';
             g.fillText('レギュラー', 4, HEAD / 2 + 1);
             g.fillText('補欠', 7 * CELL + 4, HEAD / 2 + 1);
-            g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
-            g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
-        }
-        if (game.scene === 'skills') {
-            g.font = '16px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
-            g.textBaseline = 'middle';
-            for (const t of game.titles) {
-                g.fillStyle = '#1b2340';
-                g.fillRect(r.x, t.y * CELL, r.w, CELL);
-                g.fillStyle = '#fff';
-                g.fillText(t.text, CELL, (t.y + 0.5) * CELL + 1);
+            if (game.scene === 'camp') {
+                g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
+                g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
             }
         }
         if (game.scene !== 'title') {

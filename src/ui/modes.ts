@@ -462,7 +462,10 @@ export class StageMode extends Mode {
   override right(): void { this.game.campStart(); }
 }
 
-/** 技リスト。キャラの右に、そのキャラが使える技のアイコンを並べる */
+/** 技のアイコンを1行に並べる数。装備の枠と同じ幅に収める */
+export const SKILL_COLS = 5;
+
+/** 技リスト。キャラはキャンプと同じ場所のまま、装備の代わりに、使える技のアイコンを右に並べる */
 export class SkillMode extends Mode {
   private cells: { x: number; y: number; body: Body }[] = [];
   /** キャンプに戻ったときのカーソルの場所 */
@@ -471,24 +474,22 @@ export class SkillMode extends Mode {
   override enter(): void {
     const { game } = this, V = ctx.V, equip = game.camp!.equip;
     for (let p = 0; p < 6; p++) V.clear(p, 0, 0);
-    game.titles = [];
-    let y = 0;
-    for (const [text, x, rows] of [['レギュラー', 1, [1, 4, 7, 10]], ['ドール', 1, [DOLL_ROW]], ['補欠', 8, [1, 4, 7, 10]]] as [string, number, number[]][]) {
-      const units = rows.map((r) => equip.search(x, r)).filter((b): b is Body => !!b);
-      if (units.length === 0) continue;
-      game.titles.push({ text, y: y++ });
-      for (const b of units) {
-        equip.equip(b);
-        const notes = b.atk.filter((n) => n !== 0).map((n) => skillNote(n));
-        [b, ...notes].forEach((body, i) => {
-          this.cells.push({ x: 1 + i, y, body });
-          V.set(1, 0, 1 + i, y, i === 0 ? 2 : 4);
-          V.set(2, 0, 1 + i, y, body.img);
-        });
-        y++;
-      }
+    const put = (x: number, y: number, body: Body, frame: number): void => {
+      this.cells.push({ x, y, body });
+      V.set(1, 0, x, y, frame);
+      V.set(2, 0, x, y, body.img);
+    };
+    game.skillRows = [];
+    for (const x of [1, 8]) for (let y = 1; y <= DOLL_ROW; y += 3) {
+      const b = x === 8 && y === DOLL_ROW ? null : equip.search(x, y);
+      if (!b) continue;
+      equip.equip(b);
+      put(x, y, b, 2);
+      const skills = b.atk.filter((n) => n !== 0);
+      // 入りきらない技は、すぐ下の行に折り返す
+      skills.forEach((n, i) => put(x + 1 + (i % SKILL_COLS), y + Math.floor(i / SKILL_COLS), skillNote(n), 4));
+      game.skillRows.push({ x, y, n: skills.length });
     }
-    game.area = { x: 0, y: 0, w: 9, h: Math.max(1, y) };
     const first = this.cells.find((c) => c.body.kind === 'WAZA') ?? { x: 1, y: 1 };
     this.hover({ x: first.x, y: first.y });
     game.setHelp(HELP.SKILLS, 1);
@@ -496,12 +497,11 @@ export class SkillMode extends Mode {
   private at(p: Point): Body | null { return this.cells.find((c) => c.x === p.x && c.y === p.y)?.body ?? null; }
   override hover(p: Point): void {
     const { game } = this;
-    if (p.x >= game.area.w || p.y >= game.area.h) return;
     game.cursor = p;
     const b = this.at(p);
     game.showBody(b);
-    // 一覧に重ならないように右側へ出す
-    if (b) { game.sp.x = 336; game.sp.y = mid(8, p.y * 32 - 48, 288); }
+    // 一覧に重ならないように、倉庫があった右側へ出す
+    if (b) { game.sp.x = 456; game.sp.y = mid(8, p.y * 32 - 48, 288); }
     game.paintCursor();
   }
   override right(): void { this.back(); }

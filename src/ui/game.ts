@@ -49,8 +49,8 @@ export class Game implements UnitWorks, CampView {
   result: Result | null = null;
   /** 表示する範囲（マス単位） */
   area = { x: 0, y: 0, w: 20, h: 15 };
-  /** 技リストの見出し。y はマス単位 */
-  titles: { text: string; y: number }[] = [];
+  /** 技リストに並ぶキャラの場所と、技の数 */
+  skillRows: { x: number; y: number; n: number }[] = [];
 
   treasure: Treasure | null = null;
   summon: Summon | null = null;

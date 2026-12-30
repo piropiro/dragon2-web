@@ -26,7 +26,6 @@ const makeBodies = (list: unknown): Body[] => (list as Record<string, unknown>[]
 /** 画面の部品（ダイアログなど）に任せる処理 */
 export interface Hooks {
   title(): void;
-  depart(): void;
   autosave(data: SaveData): void;
 }
 
@@ -194,12 +193,6 @@ export class Game implements UnitWorks, CampView {
     this.autosave();
     return gains.length;
   }
-  routeNames(): string[] {
-    const { routes, isDivided, isFirst } = this.progress;
-    return (isDivided ? routes : [routes[0]]).map((m) => stageName(m, isFirst));
-  }
-  /** i は左 0 / 右 1 */
-  depart(i: number): void { if (this.scene === 'camp' && this.canDepart()) this.launch(this.progress.routes[i], false); }
   private canDepart(): boolean {
     if (this.busy) return false;
     if (!this.camp!.release()) { this.notice('掴んでいるものを置いて下さい', 'RED', 1500); return false; }

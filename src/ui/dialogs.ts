@@ -48,7 +48,7 @@ function describe(n: number): { text: string; ok: boolean } | null {
   if (!data) return null;
   try {
     const { progress: p, savedAt } = restore(data);
-    const next = p.isFirst ? stageName(1, true) : p.routes.filter((m, i, a) => a.indexOf(m) === i).map((m) => stageName(m)).join(' / ');
+    const next = p.isFirst ? stageName(1, true) : p.nexts.map((m) => stageName(m)).join(' / ');
     const at = new Date(savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     return { ok: true, text: `次: ${next}　${at}　${time(p.playTime)}` };
   } catch { return { ok: false, text: 'データが壊れています' }; }
@@ -133,13 +133,6 @@ function newGameDialog(game: Game): void {
     el('label', {}, '主人公の名前', hero), el('label', {}, '妹の名前', sister),
     ...(describe(0) ? [el('p', {}, '最初の出撃で、今のオートセーブは上書きされます。')] : []),
     list(button('はじめる', start, 'primary'), button('もどる', () => titleDialog(game), 'plain')));
-}
-
-export function departDialog(game: Game): void {
-  const names = game.routeNames();
-  const go = (i: number) => (): void => { closeDialog(); game.depart(i); };
-  if (names.length === 1) { go(0)(); return; }
-  open('どちらへ進みますか', true, list(button(names[0], go(0), '', '左の道'), button(names[1], go(1), '', '右の道'), closeButton()));
 }
 
 export function menuDialog(game: Game): void {

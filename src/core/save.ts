@@ -25,7 +25,6 @@ export class Progress {
   cleared: number[] = [];
 
   get routes(): [number, number] { return ROUTES[this.mapNum] as [number, number]; }
-  get isDivided(): boolean { const [l, r] = this.routes; return l !== r; }
   get isFirst(): boolean { return this.mapNum === 0; }
 
   /** ステージセレクトで「次」になるマップ。最終面の手前にある、最初のマップへ戻る道は含めない */

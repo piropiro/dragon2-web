@@ -1,7 +1,7 @@
 import { loadImages } from './ui/assets';
 import { Game } from './ui/game';
 import { BasicMode, CampMode, SetupMode, SkillMode } from './ui/modes';
-import { closeDialog, departDialog, dialogOpen, menuDialog, resultDialog, titleDialog } from './ui/dialogs';
+import { closeDialog, dialogOpen, menuDialog, resultDialog, titleDialog } from './ui/dialogs';
 import { writeSlot } from './ui/storage';
 import { ctx } from './core/context';
 import { showStages } from './ui/stageselect';
@@ -20,7 +20,6 @@ const redraw = (): void => {
 };
 const game: Game = new Game(redraw, {
   title: () => titleDialog(game),
-  depart: () => departDialog(game),
   autosave: (data) => { writeSlot(0, data); },
 });
 const view = new View(game, map, info);
@@ -80,10 +79,9 @@ interface Item { id: string; label: () => string; scene: 'camp' | 'skills' | 'st
 const campMode = (): CampMode | null => (game.mode instanceof CampMode ? game.mode : null);
 const inCamp = (): boolean => !game.busy && !!campMode();
 const items: Item[] = [
-  { id: 'depart', scene: 'camp', label: () => '出撃', big: true, enabled: inCamp, run: () => departDialog(game) },
+  { id: 'stages', scene: 'camp', label: () => 'ステージ', big: true, enabled: inCamp, run: () => game.stageSelect() },
   { id: 'sort', scene: 'camp', label: () => '整理', big: true, enabled: inCamp, run: () => campMode()?.sort() },
   { id: 'notes', scene: 'camp', label: () => '技リスト', big: true, enabled: inCamp, run: () => campMode()?.notes() },
-  { id: 'stages', scene: 'camp', label: () => 'ステージ', enabled: inCamp, run: () => game.stageSelect() },
   { id: 'dust', scene: 'camp', label: () => (armed === 'dust' ? 'もう一度押す' : 'ごみ箱を空に'), enabled: () => inCamp() && game.camp!.dustCount() > 0, run: arm('dust', () => campMode()?.dust()) },
   { id: 'camp', scene: 'skills', label: () => 'キャンプ', big: true, run: () => { if (game.mode instanceof SkillMode) game.mode.back(); } },
   { id: 'back', scene: 'stages', label: () => 'キャンプ', run: () => game.mode.right() },

@@ -379,10 +379,10 @@ export class CampMode extends Mode {
     }
     const b = this.camp.equip.search(c.x, c.y);
     return [
+      { label: 'ステージ', primary: true, run: () => this.game.stageSelect() },
       { label: 'くわしく', run: () => { if (b) this.game.setAnalyze(b); } },
       { label: '整理', run: () => this.sort() },
       { label: '技リスト', run: () => this.notes() },
-      { label: '出撃', primary: true, run: () => this.game.hooks.depart() },
     ];
   }
 }

@@ -112,6 +112,28 @@ export class View {
     }
     for (let y = 1; y <= 14; y++) for (let i = 0; i < 6; i++) put(14 + i, y, (i + (y % 2 ? 0 : 7)) * CELL, STORE_Y + ((y - 1) >> 1) * CELL);
   }
+  /** 小さい画面のキャンプで、マスを描く場所 */
+  private packedAt({ x, y }: Point): Point | null {
+    if (x >= 14) return y >= 1 ? { x: (x - 14 + (y % 2 ? 0 : 7)) * CELL, y: STORE_Y + ((y - 1) >> 1) * CELL } : null;
+    return x >= 1 && y % 3 === 1 ? { x: (x - 1) * CELL, y: HEAD + ((y - 1) / 3) * CELL } : null;
+  }
+  /** 掴んでいるものを、影を付けて浮かせて描く。描いた場所の左上を返す */
+  private drawHeld(): Point | null {
+    const held = this.game.scene === 'title' ? null : this.game.mode.lifted;
+    if (!held) return null;
+    const cell = held.ghost ?? this.game.cursor, p = this.isPacked ? this.packedAt(cell) : { x: cell.x * CELL, y: cell.y * CELL };
+    if (!p) return null;
+    const g = (this.isPacked ? this.packed : this.base)[1];
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    g.beginPath();
+    g.ellipse(p.x + CELL / 2, p.y + CELL - 4, 12, 4, 0, 0, Math.PI * 2);
+    g.fill();
+    // 置いてあるものの上では、下のものが見えるように高く浮かせる
+    const y = Math.max(0, p.y - (held.ghost ? 8 : 16));
+    // 絵の周りの薄い枠線は除く
+    sprite(g, IMG.chara, held.img, p.x, y, 1);
+    return { x: p.x, y };
+  }
   private fit(c: HTMLCanvasElement): number {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(c.clientWidth * dpr)), h = Math.max(1, Math.round(c.clientHeight * dpr));
@@ -124,6 +146,7 @@ export class View {
     this.follow();
     this.drawMap();
     if (this.isPacked) this.pack();
+    const held = this.drawHeld();
     const s = this.fit(this.main) / r.w;
     const g = this.main.getContext('2d')!;
     // ドット絵は整数倍に拡大してから縮め、にじみとムラを防ぐ
@@ -149,6 +172,12 @@ export class View {
       if (game.scene === 'camp') {
         g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
         g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
+      }
+      // 浮かせたものが見出しの文字に隠れないように、上から重ねる
+      if (held) {
+        g.imageSmoothingEnabled = true;
+        g.drawImage(uc, held.x * k, held.y * k, CELL * k, CELL * k, held.x, held.y, CELL, CELL);
+        g.imageSmoothingEnabled = false;
       }
     }
     if (game.scene !== 'title') {
@@ -201,11 +230,12 @@ export class View {
     const [, g] = this.base, V = ctx.V;
     g.imageSmoothingEnabled = false;
     if (this.game.scene === 'title') { g.fillStyle = '#fff'; g.fillRect(0, 0, 640, 480); g.drawImage(IMG.title, 0, 0); return; }
+    const lifted = this.game.mode.lifted?.ghost;
     for (let x = 0; x < V.w; x++) for (let y = 0; y < V.h; y++) {
       const X = x * 32, Y = y * 32, v = (p: number) => V.get(p, 0, x, y);
       sprite(g, IMG.back, v(0), X, Y);
       if (v(1)) sprite(g, IMG.waku, 15 + v(1), X, Y);
-      if (v(2)) sprite(g, IMG.chara, v(2), X, Y);
+      if (v(2) && !(lifted?.x === x && lifted.y === y)) sprite(g, IMG.chara, v(2), X, Y);
       if (v(3)) sprite(g, IMG.waku, v(3), X, Y);
       if (v(4)) sprite(g, IMG.waku, 30 + v(4), X, Y);
       if (v(5)) sprite(g, IMG.status, v(5), X, Y);

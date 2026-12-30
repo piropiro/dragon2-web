@@ -38,7 +38,8 @@ export class Camp {
   /** キャラと一緒に掴んだ装備 [キャラ, 職業, 武器, 防具, 小物] */
   private group: (Body | null)[] = [];
   private withItems = false;
-  private ghost: Point | null = null;
+  /** 掴んでいるものを仮に描いている空きマス。何かあるマスの上では null */
+  ghost: Point | null = null;
   /** 削除の確認中の場所 */
   marked: Point | null = null;
 

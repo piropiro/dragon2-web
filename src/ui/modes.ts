@@ -12,8 +12,13 @@ import type { Game } from './game';
 /** 画面のボタン。スマホでは大きなボタンとして並ぶ */
 export interface Action { label: string; run: () => void; primary?: boolean }
 
+/** 掴んでいるものの絵と、仮に描いている空きマス。何かあるマスの上では ghost が null */
+export interface Lifted { img: number; ghost: Point | null }
+
 /** 操作の状態（paint/*.java）。カーソル移動・決定・取り消しの意味が状態ごとに変わる */
 export abstract class Mode {
+  /** 掴んでいるもの。画面では浮かせて描く */
+  get lifted(): Lifted | null { return null; }
   constructor(protected game: Game) {}
   /** 状態に入ったときに一度だけ呼ばれる */
   enter(): void {}
@@ -51,6 +56,8 @@ export class SetupMode extends Mode {
   private ghost: Point | null = null;
   private max = 0;
   constructor(game: Game, private players: Body[]) { super(game); }
+  private get isHolding(): boolean { return this.players.length > 0 && this.count < this.max; }
+  override get lifted(): Lifted | null { return this.isHolding ? { img: this.players[this.players.length - 1].img, ghost: this.ghost } : null; }
 
   override enter(): void {
     const V = ctx.V;
@@ -79,7 +86,7 @@ export class SetupMode extends Mode {
   }
   private carry(p: Point): void {
     const V = ctx.V;
-    if (this.players.length === 0 || this.count === this.max) return;
+    if (!this.isHolding) return;
     if (this.ghost) V.set(2, 0, this.ghost.x, this.ghost.y, 0);
     if (([TILE.BOX, TILE.CRYSTAL_BLUE, TILE.CRYSTAL_RED, TILE.MAGIC] as number[]).includes(V.get(0, 0, p.x, p.y))) { this.ghost = null; return; }
     if (V.get(2, 0, p.x, p.y) === 0) { V.set(2, 0, p.x, p.y, this.players[this.players.length - 1].img); this.ghost = p; } else this.ghost = null;
@@ -418,6 +425,7 @@ export class AwakenMode extends SpecialMode {
 /** キャンプ */
 export class CampMode extends Mode {
   private get camp() { return this.game.camp!; }
+  override get lifted(): Lifted | null { const { held, ghost } = this.camp; return held && { img: held.img, ghost }; }
   override enter(): void { this.refresh(); }
   private refresh(): void {
     const { held, cursor: c } = this.camp;

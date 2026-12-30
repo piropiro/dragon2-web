@@ -4938,6 +4938,7 @@ const camp_1 = require(84);
 const card_1 = require(86);
 class Mode {
     game;
+    get lifted() { return null; }
     constructor(game) {
         this.game = game;
     }
@@ -4973,6 +4974,8 @@ class SetupMode extends Mode {
         super(game);
         this.players = players;
     }
+    get isHolding() { return this.players.length > 0 && this.count < this.max; }
+    get lifted() { return this.isHolding ? { img: this.players[this.players.length - 1].img, ghost: this.ghost } : null; }
     enter() {
         const V = context_1.ctx.V;
         V.replace(0, 0, walk_1.TILE.START_RED, 0, 0, walk_1.TILE.WHITE);
@@ -5005,7 +5008,7 @@ class SetupMode extends Mode {
     }
     carry(p) {
         const V = context_1.ctx.V;
-        if (this.players.length === 0 || this.count === this.max)
+        if (!this.isHolding)
             return;
         if (this.ghost)
             V.set(2, 0, this.ghost.x, this.ghost.y, 0);
@@ -5440,6 +5443,7 @@ class AwakenMode extends SpecialMode {
 exports.AwakenMode = AwakenMode;
 class CampMode extends Mode {
     get camp() { return this.game.camp; }
+    get lifted() { const { held, ghost } = this.camp; return held && { img: held.img, ghost }; }
     enter() { this.refresh(); }
     refresh() {
         const { held, cursor: c } = this.camp;
@@ -5943,6 +5947,27 @@ class View {
             for (let i = 0; i < 6; i++)
                 put(14 + i, y, (i + (y % 2 ? 0 : 7)) * CELL, STORE_Y + ((y - 1) >> 1) * CELL);
     }
+    packedAt({ x, y }) {
+        if (x >= 14)
+            return y >= 1 ? { x: (x - 14 + (y % 2 ? 0 : 7)) * CELL, y: STORE_Y + ((y - 1) >> 1) * CELL } : null;
+        return x >= 1 && y % 3 === 1 ? { x: (x - 1) * CELL, y: HEAD + ((y - 1) / 3) * CELL } : null;
+    }
+    drawHeld() {
+        const held = this.game.scene === 'title' ? null : this.game.mode.lifted;
+        if (!held)
+            return null;
+        const cell = held.ghost ?? this.game.cursor, p = this.isPacked ? this.packedAt(cell) : { x: cell.x * CELL, y: cell.y * CELL };
+        if (!p)
+            return null;
+        const g = (this.isPacked ? this.packed : this.base)[1];
+        g.fillStyle = 'rgba(0,0,0,.4)';
+        g.beginPath();
+        g.ellipse(p.x + CELL / 2, p.y + CELL - 4, 12, 4, 0, 0, Math.PI * 2);
+        g.fill();
+        const y = Math.max(0, p.y - (held.ghost ? 8 : 16));
+        (0, assets_1.sprite)(g, assets_1.IMG.chara, held.img, p.x, y, 1);
+        return { x: p.x, y };
+    }
     fit(c) {
         const dpr = Math.min(3, window.devicePixelRatio || 1);
         const w = Math.max(1, Math.round(c.clientWidth * dpr)), h = Math.max(1, Math.round(c.clientHeight * dpr));
@@ -5958,6 +5983,7 @@ class View {
         this.drawMap();
         if (this.isPacked)
             this.pack();
+        const held = this.drawHeld();
         const s = this.fit(this.main) / r.w;
         const g = this.main.getContext('2d');
         const k = Math.max(1, Math.ceil(s));
@@ -5984,6 +6010,11 @@ class View {
             if (game.scene === 'camp') {
                 g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
                 g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
+            }
+            if (held) {
+                g.imageSmoothingEnabled = true;
+                g.drawImage(uc, held.x * k, held.y * k, CELL * k, CELL * k, held.x, held.y, CELL, CELL);
+                g.imageSmoothingEnabled = false;
             }
         }
         if (game.scene !== 'title') {
@@ -6057,13 +6088,14 @@ class View {
             g.drawImage(assets_1.IMG.title, 0, 0);
             return;
         }
+        const lifted = this.game.mode.lifted?.ghost;
         for (let x = 0; x < V.w; x++)
             for (let y = 0; y < V.h; y++) {
                 const X = x * 32, Y = y * 32, v = (p) => V.get(p, 0, x, y);
                 (0, assets_1.sprite)(g, assets_1.IMG.back, v(0), X, Y);
                 if (v(1))
                     (0, assets_1.sprite)(g, assets_1.IMG.waku, 15 + v(1), X, Y);
-                if (v(2))
+                if (v(2) && !(lifted?.x === x && lifted.y === y))
                     (0, assets_1.sprite)(g, assets_1.IMG.chara, v(2), X, Y);
                 if (v(3))
                     (0, assets_1.sprite)(g, assets_1.IMG.waku, v(3), X, Y);

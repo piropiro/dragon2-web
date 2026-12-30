@@ -40,7 +40,7 @@ export class View {
     let s = Math.min(availW / r.w, availH / r.h);
     if (!this.compact) s = Math.min(s, 2.5);
     // 1マスが指で押せないほど小さくなるなら、一部だけを映して動かす
-    if (this.compact && scene === 'battle' && s * CELL < 28) {
+    if (this.compact && scene === 'battle' && !this.game.cards && s * CELL < 28) {
       s = Math.min(34, Math.max(28, availW / 12)) / CELL;
       r.w = Math.min(r.w, availW / s);
       r.h = Math.min(r.h, availH / s);
@@ -199,6 +199,8 @@ export class View {
       if (v(4)) sprite(g, IMG.waku, 30 + v(4), X, Y);
       if (v(5)) sprite(g, IMG.status, v(5), X, Y);
     }
+    const { cards, busy, cursor } = this.game;
+    cards?.draw(g, busy ? null : cursor);
     const shot = this.game.anime.shot;
     if (shot) {
       g.save();

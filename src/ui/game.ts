@@ -16,9 +16,11 @@ import { TILE } from '../core/walk';
 import { HELP, HELP_TOUCH } from '../core/texts';
 import { Camp, CampView } from '../core/camp';
 import { FINAL_MAP, Progress, SaveData, makeSave, restore, stageName } from '../core/save';
+import { talkTargets } from '../core/card';
 import { Anime } from './anime';
+import { CardTable, TABLE } from './cardtable';
 import { HPPanel, HelpPanel, LargePanel, MessagePanel, StatusPanel, TagPanel } from './panels';
-import { BasicMode, CampMode, EndMode, FightMode, Mode, SetupMode, SkillMode, StageMode, TitleMode, WaitMode, WalkMode } from './modes';
+import { BasicMode, CampMode, CardMode, EndMode, FightMode, Mode, SetupMode, SkillMode, StageMode, TalkMode, TitleMode, WaitMode, WalkMode } from './modes';
 
 const parseMap = (text: string): number[][] => text.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
 const makeBodies = (list: unknown): Body[] => (list as Record<string, unknown>[]).map(Body.from);
@@ -54,6 +56,8 @@ export class Game implements UnitWorks, CampView {
   summon: Summon | null = null;
   material: Material | null = null;
   private equip!: Equip;
+  /** カードバトルの台。出ている間だけ */
+  cards: CardTable | null = null;
   progress = new Progress();
   camp: Camp | null = null;
   /** 最初のステージか。助言を出すかどうかに使う */
@@ -163,6 +167,7 @@ export class Game implements UnitWorks, CampView {
   campStart(): void {
     const V = ctx.V;
     this.scene = 'camp';
+    this.cards = null;
     this.large.visible = false;
     this.result = null;
     this.canEscape = false;
@@ -332,10 +337,42 @@ export class Game implements UnitWorks, CampView {
     this.playerTurnStart();
   }
 
-  /** 使える次の技に切り替える。なければ行動終了の確認へ */
+  /** 使える次の技に切り替える。なければカードバトルの相手選びか、行動終了の確認へ */
   nextSkill(m: FightMode): void {
     if (m.next()) this.setMode(m);
-    else { this.closeTPanel(); this.setMode(new EndMode(this, m.ba)); }
+    else { this.closeTPanel(); this.setMode(talkTargets(m.ba).length > 0 ? new TalkMode(this, m.ba) : new EndMode(this, m.ba)); }
+  }
+  /** カードバトルを始める。勝てば相手が仲間になり、負けると相手の HP が全快する */
+  cardStart(ba: Body, bb: Body): void {
+    const area = this.area;
+    this.canEscape = false;
+    ctx.V.clear(1, 0, 0);
+    this.closeAPanel(); this.closeTPanel(); this.closeHPanel();
+    this.action(async () => {
+      const table = (this.cards = new CardTable(ba, bb, this));
+      this.area = TABLE;
+      await table.show();
+      this.cursor = table.handCell(0);
+      this.setMode(new CardMode(this, table, async (won) => {
+        if (won) {
+          for (const s of ['説得に成功した。', bb.name + 'が', '仲間になった。']) this.setMPanel(s);
+          await this.startMPanel(bb);
+          ctx.V.set(2, 0, bb.x, bb.y, 0);
+          ctx.V.set(5, 0, bb.x, bb.y, 0);
+          bb.hp = 0;
+          await this.treasure!.addMember(bb);
+        } else {
+          bb.hp = bb.hpMax;
+          for (const s of ['説得に失敗した。', bb.name + 'の', 'HPが回復した。']) this.setMPanel(s);
+          await this.startMPanel(bb);
+        }
+        await table.hide();
+        this.cards = null;
+        this.area = area;
+        this.cursor = this.focus = { x: ba.x, y: ba.y };
+        await this.setEnd(ba, false);
+      }));
+    });
   }
   /** 移動を取り消す（Rewalk.java） */
   rewalk(b: Body): void {

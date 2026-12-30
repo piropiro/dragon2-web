@@ -9,6 +9,8 @@ interface Shot { x: number; y: number; w: number; h: number; paint: (g: G) => vo
 
 const EXTRA: Record<number, [number[], number]> = {
   [-1]: [[105, 106, 107, 108, 0], 80],
+  [-2]: [[22, 23, 24, 25, 26, 27, 28], 40], [-3]: [[28, 27, 26, 25, 24, 23, 22], 40],
+  [-4]: [[15, 16, 17, 18, 19, 20, 21], 40], [-5]: [[21, 20, 19, 18, 17, 16, 15], 40],
   [-6]: [[5, 6, 7, 8, 9, 0], 40],
   [-7]: [[10, 11, 12, 13, 14, 0], 40],
   [-8]: [[30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 0], 100],
@@ -41,7 +43,7 @@ export class Anime {
       case -2: case -10: await this.erase(to); break;
       case -3: await this.split(to); break;
       case -4: await this.walk(to); break;
-      case -5: await this.miss(to); break;
+      case -5: await this.text(n, to); break;
       case -6: await this.finish(n, to); break;
       case -7: await this.status(n, to); break;
       case -8: await this.summon(n, to); break;
@@ -69,9 +71,10 @@ export class Anime {
     while (nums.some((k) => !k.end)) { nums.forEach((k) => k.move()); await this.sleep(25); }
   }
 
-  private async miss(p: Point): Promise<void> {
-    const cs = [[9, 4, -6], [3, 13, -4], [6, 16, -2], [6, 22, 0]].map(([w, x, y]) => new Bounce(w, x, y));
-    this.shot = this.cell(p, (g) => cs.forEach((k) => g.drawImage(IMG.text, k.x, 0, k.n, 12, k.x, k.y, k.n, 12)));
+  /** 弾んで出る文字。0 が MISS、4 が WIN */
+  private async text(type: number, p: Point): Promise<void> {
+    const cs = (type === 4 ? [[12, 2, -4], [4, 15, -2], [9, 20, 0]] : [[9, 4, -6], [3, 13, -4], [6, 16, -2], [6, 22, 0]]).map(([w, x, y]) => new Bounce(w, x, y));
+    this.shot = this.cell(p, (g) => cs.forEach((k) => g.drawImage(IMG.text, type * 32 + k.x, 0, k.n, 12, k.x, k.y, k.n, 12)));
     while (cs.some((k) => !k.end)) { cs.forEach((k) => k.move()); await this.sleep(25); }
     await this.sleep(100);
   }

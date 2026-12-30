@@ -71,11 +71,17 @@ export class Treasure {
       V.set(5, 0, t.x, t.y, 0);
     }
   }
-  /** 倒した敵の持ち物 */
-  fromHolder(b: Body): void {
+  /** カードバトルで仲間にした敵。期限のない持ち物も一緒に手に入る */
+  async addMember(b: Body): Promise<void> {
+    this.add(b);
+    this.fromHolder(b, true);
+    await this.message();
+  }
+  /** 倒した敵の持ち物。all は期限のないものも含める */
+  fromHolder(b: Body, all = false): void {
     this.holder.forEach((h, i) => {
       const t = this.treasure[i];
-      if (h !== b || !t || !this.inTime(t) || t.limitTurn === 0) return;
+      if (h !== b || !t || !this.inTime(t) || (t.limitTurn === 0 && !all)) return;
       this.add(t);
       this.comment.push(i);
       this.status[i] = 5;

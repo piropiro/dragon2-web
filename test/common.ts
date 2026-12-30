@@ -18,7 +18,7 @@ export const rows = (n: number): number[][] => parse(STAGES[n - 1].map);
 export const bodies = (f: string): Body[] => (f === 'init' ? init as Record<string, unknown>[] : STAGES[Number(f.slice(1)) - 1].enemies).map(Body.from);
 
 const count: Record<string, [number, number]> = {};
-export function check(kind: 'battle' | 'camp', id: string, lines: string[]): void {
+export function check(kind: 'battle' | 'camp' | 'card', id: string, lines: string[]): void {
   const hash = createHash('sha256').update(lines.join('\n') + '\n').digest('hex').slice(0, 16);
   const c = (count[kind] ??= [0, 0]);
   c[0]++;

@@ -5,9 +5,10 @@ import anime from '../../assets/image/anime.gif';
 import status from '../../assets/image/status.gif';
 import text from '../../assets/image/text.gif';
 import num from '../../assets/image/num.gif';
+import card from '../../assets/image/card.gif';
 import title from '../../assets/image/title.gif';
 
-const urls = { back, waku, chara, anime, status, text, num, title };
+const urls = { back, waku, chara, anime, status, text, num, card, title };
 export const IMG = {} as Record<keyof typeof urls, HTMLImageElement>;
 
 export async function loadImages(): Promise<void> {

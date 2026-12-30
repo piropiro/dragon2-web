@@ -5,6 +5,8 @@ import { Walk, TILE } from '../core/walk';
 import { HELP } from '../core/texts';
 import { tutorial } from '../core/tutorial';
 import { DOLL_ROW, skillNote } from '../core/camp';
+import { talkTargets } from '../core/card';
+import type { CardTable } from './cardtable';
 import type { Game } from './game';
 
 /** 画面のボタン。スマホでは大きなボタンとして並ぶ */
@@ -241,7 +243,8 @@ export class FightMode extends Mode {
       { label: '次の技', run: () => { this.leave(); this.game.nextSkill(this); } },
     ];
     if (this.bb && this.bb !== this.ba && this.inRange(p) && this.fight.attack!.isTarget(this.bb)) list.push({ label: '攻撃', primary: true, run: () => this.left() });
-    else list.push({ label: '行動終了', run: () => { this.leave(); const m = new EndMode(this.game, this.ba); this.game.setMode(m); m.left(); } });
+    if (talkTargets(this.ba).length > 0) list.push({ label: 'カード勝負', run: () => { this.leave(); this.game.setMode(new TalkMode(this.game, this.ba)); } });
+    if (!list.some((a) => a.primary)) list.push({ label: '行動終了', run: () => { this.leave(); const m = new EndMode(this.game, this.ba); this.game.setMode(m); m.left(); } });
     return list;
   }
   /** カーソルを自分に戻し、狙いの表示を片付ける */
@@ -249,6 +252,72 @@ export class FightMode extends Mode {
     this.game.closeAPanel(); this.game.closeHPanel(); this.game.closeTPanel();
     ctx.V.clear(4, 0, 0);
     this.game.moveCursor({ x: this.ba.x, y: this.ba.y }, false);
+  }
+}
+
+/** カードバトルを挑む敵を選ぶ（TalkPaint.java） */
+export class TalkMode extends Mode {
+  private targets: Body[];
+  constructor(game: Game, private ba: Body) { super(game); this.targets = talkTargets(ba); }
+  override enter(): void {
+    const V = ctx.V, { x, y } = this.ba;
+    V.clear(1, 0, 0);
+    V.set(3, 0, x, y, 3);
+    for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) V.set(1, 0, x + i, y + j, 2);
+    for (const b of this.targets) V.set(1, 0, b.x, b.y, 3);
+    this.game.setHelp(HELP.TALK, 1);
+  }
+  private get target(): Body | undefined { const { x, y } = this.game.cursor; return this.targets.find((b) => b.x === x && b.y === y); }
+  private end(): EndMode { const m = new EndMode(this.game, this.ba); this.game.setMode(m); return m; }
+  override left(): void {
+    const { x, y } = this.game.cursor, bb = this.target;
+    if (x === this.ba.x && y === this.ba.y) this.end();
+    else if (bb) this.game.cardStart(this.ba, bb);
+  }
+  override right(): void { this.game.rewalk(this.ba); }
+  override isNext(p: Point): boolean { return this.targets.some((b) => b.x === p.x && b.y === p.y); }
+  override actions(): Action[] {
+    return [
+      { label: 'もどる', run: () => this.right() },
+      { label: '行動終了', run: () => { this.game.moveCursor({ x: this.ba.x, y: this.ba.y }); this.end().left(); } },
+      this.target ? { label: '挑む', primary: true, run: () => this.left() } : { label: '相手を選ぶ', run: () => this.game.nextPoint() },
+    ];
+  }
+}
+
+/** カードバトルの操作（CardPaint.java） */
+export class CardMode extends Mode {
+  constructor(game: Game, private table: CardTable, private done: (won: boolean) => Promise<void>) { super(game); }
+  override enter(): void { this.game.setHelp(HELP.CARD, 1); }
+  override hover(p: Point): void { this.game.moveCursor(this.table.clamp(p)); }
+  override showBody(): void {}
+  override showPlace(): void {}
+  /** 1手ごとに、動きが終わってから次の操作を受け付ける */
+  private play(f: () => Promise<void>): void {
+    this.game.action(async () => {
+      await f();
+      const won = this.table.rule.outcome;
+      if (won === null) this.game.setMode(this); else await this.done(won);
+    });
+  }
+  override left(): void {
+    const { table } = this, p = this.game.cursor, i = table.handAt(p);
+    if (table.isDouble(p)) this.play(() => table.merge());
+    else if (i >= 0 && table.rule.blue[i].state === 'open') this.play(() => table.duel(i));
+    else if (i >= 0 && table.rule.canOpen(i)) this.play(() => table.open(i));
+  }
+  override isNext(p: Point): boolean {
+    const i = this.table.handAt(p);
+    return this.table.isDouble(p) || (i >= 0 && (this.table.rule.blue[i].state === 'open' || this.table.rule.canOpen(i)));
+  }
+  /** 開くのは1回、勝負に出すのは取り消せないので2回タップ */
+  override isQuick(p: Point): boolean { const i = this.table.handAt(p); return this.table.isDouble(p) || (i >= 0 && this.table.rule.canOpen(i)); }
+  override actions(): Action[] {
+    const { rule } = this.table, i = this.table.handAt(this.game.cursor), list: Action[] = [];
+    if (rule.pair()) list.push({ label: '合体（２倍）', run: () => this.play(() => this.table.merge()) });
+    if (i >= 0 && rule.blue[i].state === 'open') list.push({ label: '勝負', primary: true, run: () => this.play(() => this.table.duel(i)) });
+    else if (i >= 0 && rule.canOpen(i)) list.push({ label: '開く', primary: true, run: () => this.play(() => this.table.open(i)) });
+    return list.length > 0 ? list : [{ label: '次のカード', run: () => this.game.nextPoint() }];
   }
 }
 

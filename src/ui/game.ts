@@ -64,7 +64,7 @@ export class Game implements UnitWorks, CampView {
   first = false;
   /** 戦っているマップの番号 */
   map = 1;
-  /** 進み具合を変えずに、前のステージをやり直しているか */
+  /** 次に行く場所を変えずに、前のステージへ出撃しているか */
   private replay = false;
   /** このターンにまだ誰も行動していなければ退却できる */
   canEscape = false;
@@ -217,10 +217,10 @@ export class Game implements UnitWorks, CampView {
     this.scene = 'stages';
     this.setMode(new StageMode(this));
   }
-  /** 一覧から選んだマップへ。「次」でなければやり直しになる */
+  /** 一覧から選んだマップへ。「次」でなければ、次に行く場所は変わらない */
   departTo(map: number): void {
-    const { nexts, cleared } = this.progress, next = nexts.includes(map);
-    if (this.scene === 'stages' && (next || cleared.includes(map)) && this.canDepart()) this.launch(map, !next);
+    const { nexts, cleared, skipped } = this.progress, next = nexts.includes(map);
+    if (this.scene === 'stages' && (next || cleared.includes(map) || skipped.includes(map)) && this.canDepart()) this.launch(map, !next);
   }
   /** 縮小画面に描く地形と、最初から見えている敵 */
   preview(map: number): { rows: number[][]; units: { x: number; y: number; img: number }[] } {

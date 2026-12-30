@@ -40,6 +40,24 @@ assert.deepEqual(s.nexts, [26]);
 s.stageClear(26, true);
 assert.equal(s.enemyLevel, 0); assert.equal(s.reverse, false);
 
+// 分かれ道で通り過ぎたステージ: あとから行けて、クリアしても次に行く場所は変わらない
+const t = new Progress();
+assert.deepEqual(t.skipped, []);
+for (const m of [1, 2, 3]) t.stageClear(m);
+assert.deepEqual([t.nexts, t.skipped], [[4, 5], []]);
+t.stageClear(5);
+assert.deepEqual([t.nexts, t.skipped, t.stage], [[6, 7], [4], 4]);
+t.stageClear(6);
+assert.deepEqual([t.nexts, t.skipped], [[8, 9], [4, 7]]);
+t.stageClear(4, true);
+assert.deepEqual([t.nexts, t.skipped, t.stage, t.mapNum], [[8, 9], [7], 6, 6]);
+t.stageClear(4, true);
+assert.equal(t.stage, 6);
+for (const m of [8, 10, 12, 14, 16, 18, 20, 22, 24, 26]) t.stageClear(m);
+assert.deepEqual([t.nexts, t.skipped], [[1], [7, 9, 11, 13, 15, 17, 19, 21, 23, 25]]);
+for (const m of [...t.skipped]) t.stageClear(m, true);
+assert.deepEqual([t.nexts, t.skipped, t.cleared.length, t.enemyLevel], [[1], [], 26, 1]);
+
 // クリアの記録がない古いデータ
 const old = (f) => restore(broken((d) => { delete d.progress.cleared; f(d.progress); })).progress.cleared;
 assert.deepEqual(old((d) => { d.mapNum = 0; }), []);

@@ -14,18 +14,18 @@ function thumbnail(game: Game, map: number): HTMLCanvasElement {
   return c;
 }
 
-/** ステージの一覧を作る。選べるのはクリア済みと次のステージだけ */
+/** ステージの一覧を作る。選べるのはクリア済み、次、通り過ぎたステージだけ */
 export function showStages(game: Game, box: HTMLElement): void {
-  const { nexts, cleared, isFirst } = game.progress;
+  const { nexts, cleared, skipped, isFirst } = game.progress;
   let focus: HTMLElement | null = null;
   box.replaceChildren(...Array.from({ length: FINAL_MAP }, (_, i) => {
-    const map = i + 1, next = nexts.includes(map), done = cleared.includes(map);
+    const map = i + 1, next = nexts.includes(map), done = cleared.includes(map), open = skipped.includes(map);
     const b = document.createElement('button'), name = document.createElement('span'), state = document.createElement('small');
     b.type = 'button';
-    b.disabled = !next && !done;
+    b.disabled = !next && !done && !open;
     b.classList.toggle('next', next);
     name.textContent = stageName(map, isFirst && map === 1);
-    state.textContent = next ? '次のステージ' : done ? 'クリア済み' : '未クリア';
+    state.textContent = next ? '次のステージ' : done ? 'クリア済み' : open ? '未クリア・出撃可' : '未クリア';
     b.append(thumbnail(game, map), name, state);
     b.onclick = () => game.departTo(map);
     if (next) focus ??= b;

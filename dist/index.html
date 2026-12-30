@@ -645,8 +645,8 @@ class Game {
         this.setMode(new modes_1.StageMode(this));
     }
     departTo(map) {
-        const { nexts, cleared } = this.progress, next = nexts.includes(map);
-        if (this.scene === 'stages' && (next || cleared.includes(map)) && this.canDepart())
+        const { nexts, cleared, skipped } = this.progress, next = nexts.includes(map);
+        if (this.scene === 'stages' && (next || cleared.includes(map) || skipped.includes(map)) && this.canDepart())
             this.launch(map, !next);
     }
     preview(map) {
@@ -3710,17 +3710,23 @@ class Progress {
         const [l, r] = this.routes;
         return r > l ? [l, r] : [l];
     }
+    get skipped() {
+        const { cleared, nexts } = this, open = new Set(cleared.flatMap((m) => ROUTES[m]));
+        return [...open].filter((m) => !cleared.includes(m) && !nexts.includes(m)).sort((a, b) => a - b);
+    }
     getEnemyLevel() {
         if (this.enemyLevel >= 16)
             this.enemyLevel = Math.trunc(this.enemyLevel / 8) - 2;
         return this.enemyLevel;
     }
     stageClear(map, replay = false) {
-        if (!this.cleared.includes(map))
+        const isNew = !this.cleared.includes(map);
+        if (isNew)
             this.cleared = [...this.cleared, map].sort((a, b) => a - b);
+        if (isNew || !replay)
+            this.stage++;
         if (replay)
             return;
-        this.stage++;
         if (map === exports.FINAL_MAP) {
             if (!this.allClear) {
                 this.score = this.speedScore;
@@ -5795,16 +5801,16 @@ function thumbnail(game, map) {
     return c;
 }
 function showStages(game, box) {
-    const { nexts, cleared, isFirst } = game.progress;
+    const { nexts, cleared, skipped, isFirst } = game.progress;
     let focus = null;
     box.replaceChildren(...Array.from({ length: save_1.FINAL_MAP }, (_, i) => {
-        const map = i + 1, next = nexts.includes(map), done = cleared.includes(map);
+        const map = i + 1, next = nexts.includes(map), done = cleared.includes(map), open = skipped.includes(map);
         const b = document.createElement('button'), name = document.createElement('span'), state = document.createElement('small');
         b.type = 'button';
-        b.disabled = !next && !done;
+        b.disabled = !next && !done && !open;
         b.classList.toggle('next', next);
         name.textContent = (0, save_1.stageName)(map, isFirst && map === 1);
-        state.textContent = next ? '次のステージ' : done ? 'クリア済み' : '未クリア';
+        state.textContent = next ? '次のステージ' : done ? 'クリア済み' : open ? '未クリア・出撃可' : '未クリア';
         b.append(thumbnail(game, map), name, state);
         b.onclick = () => game.departTo(map);
         if (next)

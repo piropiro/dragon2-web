@@ -32,16 +32,22 @@ export class Progress {
     const [l, r] = this.routes;
     return r > l ? [l, r] : [l];
   }
+  /** 分かれ道で選ばず、クリアしないまま通り過ぎたマップ。あとからいつでも行ける */
+  get skipped(): number[] {
+    const { cleared, nexts } = this, open = new Set(cleared.flatMap((m) => ROUTES[m]));
+    return [...open].filter((m) => !cleared.includes(m) && !nexts.includes(m)).sort((a, b) => a - b);
+  }
   /** 周回が進みすぎたときは原作と同じ式で下げる */
   getEnemyLevel(): number {
     if (this.enemyLevel >= 16) this.enemyLevel = Math.trunc(this.enemyLevel / 8) - 2;
     return this.enemyLevel;
   }
-  /** replay は前のステージを選び直したとき。クリアの記録だけを付け、進み具合は変えない */
+  /** replay は前のステージを選び直したとき。次に行く場所は変えず、初めてのクリアだけをステージ数に数える */
   stageClear(map: number, replay = false): void {
-    if (!this.cleared.includes(map)) this.cleared = [...this.cleared, map].sort((a, b) => a - b);
+    const isNew = !this.cleared.includes(map);
+    if (isNew) this.cleared = [...this.cleared, map].sort((a, b) => a - b);
+    if (isNew || !replay) this.stage++;
     if (replay) return;
-    this.stage++;
     if (map === FINAL_MAP) {
       if (!this.allClear) { this.score = this.speedScore; this.allClear = true; }
       this.enemyLevel++;

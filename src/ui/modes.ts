@@ -387,6 +387,12 @@ export class CampMode extends Mode {
   }
 }
 
+/** ステージセレクト。一覧の表示と選択は stageselect.ts */
+export class StageMode extends Mode {
+  override hover(): void {}
+  override right(): void { this.game.campStart(); }
+}
+
 /** 技リスト。キャラの右に、そのキャラが使える技のアイコンを並べる */
 export class SkillMode extends Mode {
   private cells: { x: number; y: number; body: Body }[] = [];

@@ -15,10 +15,10 @@ import { turnChange } from '../core/turn';
 import { TILE } from '../core/walk';
 import { HELP, HELP_TOUCH } from '../core/texts';
 import { Camp, CampView } from '../core/camp';
-import { Progress, SaveData, makeSave, restore, stageName } from '../core/save';
+import { FINAL_MAP, Progress, SaveData, makeSave, restore, stageName } from '../core/save';
 import { Anime } from './anime';
 import { HPPanel, HelpPanel, LargePanel, MessagePanel, StatusPanel, TagPanel } from './panels';
-import { BasicMode, CampMode, EndMode, FightMode, Mode, SetupMode, SkillMode, TitleMode, WaitMode, WalkMode } from './modes';
+import { BasicMode, CampMode, EndMode, FightMode, Mode, SetupMode, SkillMode, StageMode, TitleMode, WaitMode, WalkMode } from './modes';
 
 const parseMap = (text: string): number[][] => text.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
 const makeBodies = (list: unknown): Body[] => (list as Record<string, unknown>[]).map(Body.from);
@@ -42,7 +42,7 @@ export class Game implements UnitWorks, CampView {
   fast = false;
   touch = false;
   helpOn = true;
-  scene: 'title' | 'camp' | 'skills' | 'battle' = 'title';
+  scene: 'title' | 'camp' | 'skills' | 'stages' | 'battle' = 'title';
   /** 場面転換の白さ 0〜1 */
   white = 0;
   result: Result | null = null;
@@ -61,6 +61,8 @@ export class Game implements UnitWorks, CampView {
   first = false;
   /** 戦っているマップの番号 */
   map = 1;
+  /** 進み具合を変えずに、前のステージをやり直しているか */
+  private replay = false;
   /** このターンにまだ誰も行動していなければ退却できる */
   canEscape = false;
   /** やり直しに使う、出撃直前のデータ */
@@ -196,12 +198,39 @@ export class Game implements UnitWorks, CampView {
     return (isDivided ? routes : [routes[0]]).map((m) => stageName(m, isFirst));
   }
   /** i は左 0 / 右 1 */
-  depart(i: number): void {
-    if (this.busy || this.scene !== 'camp') return;
-    if (!this.camp!.release()) { this.notice('掴んでいるものを置いて下さい', 'RED', 1500); return; }
-    if (this.equip.getPlayers().length === 0) { this.notice('レギュラー枠にキャラがいません', 'RED', 1500); return; }
+  depart(i: number): void { if (this.scene === 'camp' && this.canDepart()) this.launch(this.progress.routes[i], false); }
+  private canDepart(): boolean {
+    if (this.busy) return false;
+    if (!this.camp!.release()) { this.notice('掴んでいるものを置いて下さい', 'RED', 1500); return false; }
+    if (this.equip.getPlayers().length === 0) { this.notice('レギュラー枠にキャラがいません', 'RED', 1500); return false; }
+    return true;
+  }
+  private launch(map: number, replay: boolean): void {
+    this.replay = replay;
     this.autosave();
-    this.stageStart(this.progress.routes[i]);
+    this.stageStart(map);
+  }
+
+  // ---- ステージセレクト ----
+  stageSelect(): void {
+    if (this.scene !== 'camp' || !this.canDepart()) return;
+    this.closeAPanel();
+    this.scene = 'stages';
+    this.setMode(new StageMode(this));
+  }
+  /** 一覧から選んだマップへ。「次」でなければやり直しになる */
+  departTo(map: number): void {
+    const { nexts, cleared } = this.progress, next = nexts.includes(map);
+    if (this.scene === 'stages' && (next || cleared.includes(map)) && this.canDepart()) this.launch(map, !next);
+  }
+  /** 縮小画面に描く地形と、最初から見えている敵 */
+  preview(map: number): { rows: number[][]; units: { x: number; y: number; img: number }[] } {
+    const stage = STAGES[map - 1];
+    const rows = parseMap(stage.map).slice(0, 15).map((r) => r.slice(0, 20));
+    const units = makeBodies(stage.enemies).filter((b) => b.kind === 'CHARA' && !b.attrList.includes('SUMMON') && !this.equip.have(b))
+      .map(({ x, y, img }) => ({ x, y, img }));
+    if (!this.progress.reverse) return { rows, units };
+    return { rows: rows.map((r) => r.reverse()).reverse(), units: units.map((u) => ({ x: 19 - u.x, y: 14 - u.y, img: u.img })) };
   }
 
   private stageStart(map: number): void {
@@ -352,11 +381,11 @@ export class Game implements UnitWorks, CampView {
     if (clear) await this.treasure!.clearItem();
     this.setMode(new WaitMode(this));
     this.closeAPanel();
-    const last = clear && this.map === 26;
+    const last = clear && this.map === FINAL_MAP && !this.replay;
     this.notice(clear ? (last ? 'ALL CLEAR!!' : 'STAGE CLEAR') : 'GAME OVER', clear ? 'BLUE' : 'RED', 5000);
     this.setHelp(clear ? HELP.CLEAR : HELP.OVER, 1);
     const result: Result = { clear, last, turn: this.turn, kill: this.material!.count, items: [...this.treasure!.sources], lost: 0 };
-    if (clear) { this.tick(); this.progress.stageClear(this.map); result.lost = this.bank(); }
+    if (clear) { this.tick(); this.progress.stageClear(this.map, this.replay); result.lost = this.bank(); }
     await this.sleep(1800);
     this.result = result;
   }

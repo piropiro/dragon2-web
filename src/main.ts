@@ -4,6 +4,7 @@ import { BasicMode, CampMode, SetupMode, SkillMode } from './ui/modes';
 import { closeDialog, departDialog, dialogOpen, menuDialog, resultDialog, titleDialog } from './ui/dialogs';
 import { writeSlot } from './ui/storage';
 import { ctx } from './core/context';
+import { showStages } from './ui/stageselect';
 import { View } from './ui/view';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -34,6 +35,11 @@ function layout(): void {
   root.classList.toggle('compact', view.compact);
   root.classList.toggle('wide', wide);
   root.classList.toggle('title', game.scene === 'title');
+  const stages = game.scene === 'stages';
+  root.classList.toggle('stages', stages);
+  $('stages').hidden = !stages;
+  map.hidden = stages;
+  if (stages) { $('menu').style.width = ''; redraw(); return; } // 並べ方は CSS に任せる
   const menu = game.scene === 'title' ? 0 : $('menu').offsetHeight;
   const actions = 48, pad = 16, gap = 8;
   let availW = W, availH = H - menu;
@@ -70,15 +76,17 @@ const arm = (id: string, run: () => void) => (): void => {
   armed = id;
   armTimer = window.setTimeout(() => { armed = ''; redraw(); }, 2500);
 };
-interface Item { id: string; label: () => string; scene: 'camp' | 'skills' | 'battle' | 'both'; enabled?: () => boolean; pressed?: () => boolean; run: () => void; push?: boolean; big?: boolean }
+interface Item { id: string; label: () => string; scene: 'camp' | 'skills' | 'stages' | 'battle' | 'both'; enabled?: () => boolean; pressed?: () => boolean; run: () => void; push?: boolean; big?: boolean }
 const campMode = (): CampMode | null => (game.mode instanceof CampMode ? game.mode : null);
 const inCamp = (): boolean => !game.busy && !!campMode();
 const items: Item[] = [
   { id: 'depart', scene: 'camp', label: () => '出撃', big: true, enabled: inCamp, run: () => departDialog(game) },
   { id: 'sort', scene: 'camp', label: () => '整理', big: true, enabled: inCamp, run: () => campMode()?.sort() },
   { id: 'notes', scene: 'camp', label: () => '技リスト', big: true, enabled: inCamp, run: () => campMode()?.notes() },
+  { id: 'stages', scene: 'camp', label: () => 'ステージ', enabled: inCamp, run: () => game.stageSelect() },
   { id: 'dust', scene: 'camp', label: () => (armed === 'dust' ? 'もう一度押す' : 'ごみ箱を空に'), enabled: () => inCamp() && game.camp!.dustCount() > 0, run: arm('dust', () => campMode()?.dust()) },
   { id: 'camp', scene: 'skills', label: () => 'キャンプ', big: true, run: () => { if (game.mode instanceof SkillMode) game.mode.back(); } },
+  { id: 'back', scene: 'stages', label: () => 'キャンプ', run: () => game.mode.right() },
   { id: 'start', scene: 'battle', label: () => (game.mode instanceof SetupMode ? '戦闘開始' : 'ターン終了'), big: true,
     enabled: () => !game.busy && (game.mode instanceof SetupMode || game.mode instanceof BasicMode),
     run: () => { if (game.mode instanceof SetupMode) game.mode.begin(); else game.playerTurnEnd(); } },
@@ -105,7 +113,8 @@ function renderButtons(): void {
     if (b.textContent !== label) b.textContent = label;
     b.disabled = !(it.enabled?.() ?? true);
     if (it.pressed) b.setAttribute('aria-pressed', String(it.pressed()));
-    b.hidden = (!!it.big && view.compact) || (it.scene !== 'both' && it.scene !== game.scene) || (it.id === 'menu' && game.scene === 'skills');
+    b.hidden = (!!it.big && view.compact) || (it.scene !== 'both' && it.scene !== game.scene) || (it.id === 'menu' && game.scene === 'skills')
+      || (it.scene === 'both' && game.scene === 'stages');
   });
   if (!view.compact) return;
   const list = game.busy ? [] : game.mode.actions();
@@ -132,8 +141,9 @@ function render(): void {
     sceneKey = key;
     renderButtons(); // メニューの高さを決めてから配置する
     layout();
+    if (game.scene === 'stages') showStages(game, $('stages'));
   }
-  view.draw();
+  if (game.scene !== 'stages') view.draw();
   renderButtons();
   if (game.result && !dialogOpen()) resultDialog(game, game.result);
 }
@@ -202,6 +212,8 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || dialogOpen()) return;
   if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
   const d = arrows[e.key], k = e.key.toLowerCase();
+  // 一覧のスクロールやボタンの移動はブラウザに任せる
+  if (game.scene === 'stages' && k !== 'x' && k !== 'escape') return;
   if (d) {
     const p = { x: Math.max(0, Math.min(19, game.cursor.x + d[0])), y: Math.max(0, Math.min(14, game.cursor.y + d[1])) };
     if (!same(p, game.cursor)) game.mode.hover(p);

@@ -26,4 +26,25 @@ const q = new Progress(), route = [];
 while (!q.allClear) { const m = q.routes[0]; route.push(m); q.stageClear(m); }
 assert.deepEqual(route, [1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26]);
 assert.equal(q.enemyLevel, 1); assert.equal(q.reverse, true); assert.deepEqual(q.routes, [1, 1]);
+assert.deepEqual(q.cleared, route);
+
+// ステージセレクト: 前のステージをやり直しても進み具合は変わらない
+const s = new Progress();
+for (const m of [1, 2, 3, 5]) s.stageClear(m);
+const before = JSON.stringify(s);
+s.stageClear(2, true);
+assert.equal(JSON.stringify(s), before);
+assert.deepEqual(s.nexts, [6, 7]);
+for (const m of [7, 8, 10, 12, 14, 16, 18, 20, 22, 24]) s.stageClear(m);
+assert.deepEqual(s.nexts, [26]);
+s.stageClear(26, true);
+assert.equal(s.enemyLevel, 0); assert.equal(s.reverse, false);
+
+// クリアの記録がない古いデータ
+const old = (f) => restore(broken((d) => { delete d.progress.cleared; f(d.progress); })).progress.cleared;
+assert.deepEqual(old((d) => { d.mapNum = 0; }), []);
+assert.deepEqual(old((d) => { d.mapNum = 5; }), [1, 2, 3, 5]);
+assert.deepEqual(old((d) => { d.mapNum = 6; }), [1, 2, 3, 4, 5, 6]);
+assert.equal(old((d) => { d.mapNum = 1; d.allClear = true; }).length, 26);
+assert.throws(() => restore(broken((d) => { d.progress.cleared = [99]; })), /セーブデータ/);
 console.log('save: OK');

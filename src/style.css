@@ -54,3 +54,22 @@ dialog .list button.primary { background: #ffd84a; color: #1b2340; font-weight: 
 dialog .list button.plain { background: none; text-align: center; }
 dialog .list small { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }
 dialog .error { background: #960000; padding: 8px 12px; }
+
+/* ステージセレクト */
+.stages #app { align-items: stretch; }
+.stages #stage { flex: 1; min-height: 0; max-width: 960px; display: flex; flex-direction: column; }
+.compact.stages #stage { max-width: none; }
+.stages #side { display: none; }
+.stages #menu { flex: none; }
+.stages #menu button { flex: none; padding: 0 14px; }
+#stages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; align-content: start; }
+.compact #stages { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+#stages button { display: block; min-width: 0; padding: 4px 4px 6px; border-radius: 6px; background: #3a4a8c; text-align: center; font-size: 14px; font-weight: 600; }
+#stages button.next { background: #ffd84a; color: #1b2340; }
+#stages canvas { width: 100%; height: auto; margin-bottom: 4px; border-radius: 3px; touch-action: manipulation; }
+#stages span, #stages small { display: block; }
+#stages small { font-size: 11px; font-weight: 400; }
+#stages button:disabled { opacity: 1; background: #262f55; color: #a9b0cc; }
+#stages button:disabled canvas { filter: brightness(.35); }
+@media (hover: hover) { #stages button:hover:not(:disabled) { filter: brightness(1.15); } }

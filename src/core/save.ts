@@ -6,7 +6,7 @@ const ROUTES = [
   [1, 1], [2, 2], [3, 3], [4, 5], [6, 7], [6, 7], [8, 9], [8, 9], [10, 11], [10, 11], [12, 13], [12, 13], [14, 15], [14, 15],
   [16, 17], [16, 17], [18, 19], [18, 19], [20, 21], [20, 21], [22, 23], [22, 23], [24, 25], [24, 25], [26, 1], [26, 1], [1, 1],
 ];
-const FINAL_MAP = 26;
+export const FINAL_MAP = 26;
 
 /** ゲームの進み具合（SaveData.java） */
 export class Progress {
@@ -21,17 +21,27 @@ export class Progress {
   /** 見つけたアイテム（絵の番号:名前）と覚えた技。アイテム収集の部屋を作るときのための記録 */
   items: string[] = [];
   skills: number[] = [];
+  /** 一度でもクリアしたマップ。ステージセレクトで選べる */
+  cleared: number[] = [];
 
   get routes(): [number, number] { return ROUTES[this.mapNum] as [number, number]; }
   get isDivided(): boolean { const [l, r] = this.routes; return l !== r; }
   get isFirst(): boolean { return this.mapNum === 0; }
 
+  /** ステージセレクトで「次」になるマップ。最終面の手前にある、最初のマップへ戻る道は含めない */
+  get nexts(): number[] {
+    const [l, r] = this.routes;
+    return r > l ? [l, r] : [l];
+  }
   /** 周回が進みすぎたときは原作と同じ式で下げる */
   getEnemyLevel(): number {
     if (this.enemyLevel >= 16) this.enemyLevel = Math.trunc(this.enemyLevel / 8) - 2;
     return this.enemyLevel;
   }
-  stageClear(map: number): void {
+  /** replay は前のステージを選び直したとき。クリアの記録だけを付け、進み具合は変えない */
+  stageClear(map: number, replay = false): void {
+    if (!this.cleared.includes(map)) this.cleared = [...this.cleared, map].sort((a, b) => a - b);
+    if (replay) return;
     this.stage++;
     if (map === FINAL_MAP) {
       if (!this.allClear) { this.score = this.speedScore; this.allClear = true; }
@@ -55,6 +65,15 @@ export class Progress {
     this.items = [...items];
     this.skills = [...skills].sort((a, b) => a - b);
   }
+}
+
+/**
+ * クリアの記録がない古いセーブデータのために、進み具合から推定する。
+ * 分かれ道でどちらを通ったかは残っていないので、今いる場所より前は両方をクリア済みとみなす
+ */
+function guessCleared(p: Progress): number[] {
+  const maps = Array.from({ length: FINAL_MAP }, (_, i) => i + 1);
+  return maps.filter((m) => p.allClear || m === p.mapNum || (m < p.mapNum && ROUTES[m][0] !== ROUTES[p.mapNum][0]));
 }
 
 export function stageName(map: number, first = false): string {
@@ -98,6 +117,8 @@ export function restore(data: unknown): { progress: Progress; bodies: Body[]; sa
   const progress = fill(new Progress(), data.progress);
   if (!ROUTES[progress.mapNum]) fail('mapNum');
   if (progress.enemyLevel < 0) fail('enemyLevel');
+  if (data.progress.cleared === undefined) progress.cleared = guessCleared(progress);
+  if (!progress.cleared.every((m) => Number.isInteger(m) && m >= 1 && m <= FINAL_MAP)) fail('cleared');
   if (!progress.items.every((s) => typeof s === 'string') || !progress.skills.every((n) => !!ctx.attacks[n])) fail('記録');
 
   const bodies = data.bodies.map((src) => {

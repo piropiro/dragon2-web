@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RyuTaiji 2</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <nav id="menu" aria-label="メニュー"></nav>
+    <canvas id="map" tabindex="0" aria-label="ゲーム画面"></canvas>
+  </div>
+  <div id="side">
+    <canvas id="info" aria-hidden="true"></canvas>
+    <div id="actions"></div>
+  </div>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <h1 id="dialog-title"></h1>
+  <div id="dialog-body"></div>
+</dialog>
+<input id="file" type="file" accept="application/json,.json" hidden>
+<script type="module">/*__JS__*/</script>
+</body>
+</html>

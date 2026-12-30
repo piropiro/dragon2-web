@@ -1,0 +1,388 @@
+import { Body, Point } from '../core/types';
+import { ctx, isSleeping } from '../core/context';
+import { Fight } from '../core/fight';
+import { Walk, TILE } from '../core/walk';
+import { HELP } from '../core/texts';
+import { tutorial } from '../core/tutorial';
+import { DOLL_ROW } from '../core/camp';
+import type { Game } from './game';
+
+/** 画面のボタン。スマホでは大きなボタンとして並ぶ */
+export interface Action { label: string; run: () => void; primary?: boolean }
+
+/** 操作の状態（paint/*.java）。カーソル移動・決定・取り消しの意味が状態ごとに変わる */
+export abstract class Mode {
+  constructor(protected game: Game) {}
+  /** 状態に入ったときに一度だけ呼ばれる */
+  enter(): void {}
+  hover(p: Point): void { this.game.moveCursor(p); }
+  left(): void {}
+  right(): void {}
+  /** キーの「次へ」で止まる場所か */
+  isNext(_p: Point): boolean { return false; }
+  /** タッチのとき、1回のタップで決定まで進めてよい場所か */
+  isQuick(_p: Point): boolean { return false; }
+  actions(): Action[] { return []; }
+  showBody(b: Body): void { this.game.setSPanel(b); }
+  showPlace(p: Point): void { this.game.displayPlace(p); }
+}
+
+const canAct = (b: Body | null): b is Body =>
+  !!b && !isSleeping(b) && ctx.V.get(3, 0, b.x, b.y) === 0 && b.isPlayer !== b.isType('CHARM');
+
+/** タイトル */
+export class TitleMode extends Mode {
+  override hover(): void {}
+  override left(): void { this.game.hooks.title(); }
+  override isQuick(): boolean { return true; }
+}
+
+/** 待ち時間。取り消しボタンを押している間は早送り */
+export class WaitMode extends Mode {
+  override enter(): void { ctx.V.clear(4, 0, 0); }
+  override hover(): void {}
+  override right(): void { this.game.held = true; }
+}
+
+/** 出撃前の配置 */
+export class SetupMode extends Mode {
+  private ghost: Point | null = null;
+  private max = 0;
+  constructor(game: Game, private players: Body[]) { super(game); }
+
+  override enter(): void {
+    const V = ctx.V;
+    V.replace(0, 0, TILE.START_RED, 0, 0, TILE.WHITE);
+    for (let y = 0; y < V.h; y++) for (let x = 0; x < V.w; x++) {
+      if (V.get(0, 0, x, y) === TILE.START_BLUE && this.max < 5 && this.put(x, y)) this.max++;
+    }
+    this.game.setHelp(HELP.SETMENS, 1);
+  }
+  private get count(): number { return ctx.charas.filter((b) => b.isPlayer).length; }
+  private put(x: number, y: number): boolean {
+    const b = this.players.pop();
+    if (!b) return false;
+    ctx.charas.push(b);
+    b.x = x; b.y = y;
+    ctx.V.set(2, 0, x, y, b.img);
+    this.ghost = null;
+    return true;
+  }
+  private pick(x: number, y: number): void {
+    const b = this.game.search(x, y);
+    if (!b) return;
+    ctx.charas.splice(ctx.charas.indexOf(b), 1);
+    this.players.push(b);
+    this.ghost = { x, y };
+  }
+  private carry(p: Point): void {
+    const V = ctx.V;
+    if (this.players.length === 0 || this.count === this.max) return;
+    if (this.ghost) V.set(2, 0, this.ghost.x, this.ghost.y, 0);
+    if (([TILE.BOX, TILE.CRYSTAL_BLUE, TILE.CRYSTAL_RED, TILE.MAGIC] as number[]).includes(V.get(0, 0, p.x, p.y))) { this.ghost = null; return; }
+    if (V.get(2, 0, p.x, p.y) === 0) { V.set(2, 0, p.x, p.y, this.players[this.players.length - 1].img); this.ghost = p; } else this.ghost = null;
+  }
+  private rotate(p: Point): void {
+    if (this.players.length <= 1) return;
+    this.players.unshift(this.players.pop()!);
+    this.carry(p);
+  }
+  override hover(p: Point): void { this.game.moveCursor(p, false); this.carry(p); this.game.paintCursor(); }
+  override left(): void {
+    const p = this.game.cursor, V = ctx.V;
+    if (V.get(2, 0, p.x, p.y) === 0) { this.game.displayData(p); return; }
+    if (V.get(0, 0, p.x, p.y) === TILE.START_BLUE) { if (this.game.search(p.x, p.y)) this.pick(p.x, p.y); else this.put(p.x, p.y); }
+    else if (!this.game.search(p.x, p.y)) this.rotate(p);
+  }
+  override right(): void {
+    const b = this.game.search(this.game.cursor.x, this.game.cursor.y);
+    if (b) this.game.setAnalyze(b);
+  }
+  override isNext(p: Point): boolean { return !!this.game.search(p.x, p.y)?.isPlayer; }
+  override isQuick(p: Point): boolean { return ctx.V.get(0, 0, p.x, p.y) === TILE.START_BLUE; }
+  override actions(): Action[] { return [{ label: '戦闘開始', primary: true, run: () => this.begin() }]; }
+  begin(): void {
+    if (this.count === 0) { this.game.notice('出撃するキャラがいません', 'RED', 1500); return; }
+    this.game.setupEnd();
+  }
+}
+
+/** 行動するキャラを選ぶ */
+export class BasicMode extends Mode {
+  override enter(): void { this.game.setHelp(HELP.BASIC, 1); }
+  override left(): void {
+    const p = this.game.cursor, b = this.game.search(p.x, p.y);
+    if (!b) { this.game.displayData(p); return; }
+    if (ctx.V.get(3, 0, p.x, p.y) !== 0) { this.special(b); return; }
+    this.game.setMode(new WalkMode(this.game, b));
+    this.game.setSkills(b);
+  }
+  /** 行動を終えたキャラを選んだとき: 覚醒・暴走・補欠との交代 */
+  private special(b: Body): void {
+    const game = this.game;
+    if (!b.isPlayer) return;
+    if (game.progress.allClear && b.isType('SISTER')) game.setMode(new AwakenMode(game, b));
+    else if (b.isType('SUMMON') && !b.isType('BERSERK')) game.setMode(new BerserkMode(game, b));
+    else {
+      const r = game.getReserve(b);
+      if (r) game.setMode(new ChangeMode(game, b, r));
+    }
+  }
+  override right(): void {
+    const p = this.game.cursor, b = this.game.search(p.x, p.y);
+    if (b) this.game.setAnalyze(b);
+    else this.game.setMode(new TurnEndMode(this.game, p));
+  }
+  override isNext(p: Point): boolean { return canAct(this.game.search(p.x, p.y)); }
+  override isQuick(p: Point): boolean { return this.isNext(p); }
+  override actions(): Action[] {
+    return [
+      { label: 'くわしく', run: () => { const c = this.game.cursor; const b = this.game.search(c.x, c.y); if (b) this.game.setAnalyze(b); else this.game.displayData(c); } },
+      { label: '次のキャラ', run: () => this.game.nextPoint() },
+      { label: 'ターン終了', run: () => this.game.playerTurnEnd() },
+    ];
+  }
+}
+
+/** 何もない場所の右クリックで出る「TURN END? YES」 */
+export class TurnEndMode extends Mode {
+  constructor(game: Game, private p: Point) { super(game); }
+  override enter(): void {
+    const { x, y } = this.p, V = ctx.V;
+    V.set(4, 0, x, y === 0 ? y + 1 : y - 1, 5);
+    V.set(1, 0, x, y, 5);
+    V.set(4, 0, x, y, 0);
+  }
+  override hover(p: Point): void { this.right(); this.game.mode.hover(p); }
+  override left(): void { this.game.playerTurnEnd(); }
+  override right(): void {
+    const { x, y } = this.p, V = ctx.V;
+    V.set(4, 0, x, y - 1, 0); V.set(4, 0, x, y + 1, 0); V.set(1, 0, x, y, 0);
+    this.game.setMode(new BasicMode(this.game));
+  }
+  override actions(): Action[] { return [{ label: 'もどる', run: () => this.right() }, { label: 'ターン終了', primary: true, run: () => this.left() }]; }
+}
+
+/** 移動先を選ぶ */
+export class WalkMode extends Mode {
+  private walk!: Walk;
+  constructor(game: Game, private ba: Body) { super(game); }
+  override enter(): void {
+    this.walk = new Walk(this.ba);
+    if (this.ba.isPlayer) this.game.setHelp(HELP.WALK, 1);
+  }
+  override left(): void {
+    const p = this.game.cursor, ba = this.ba;
+    if (ctx.V.get(1, 0, p.x, p.y) === 0) { this.right(); return; }
+    if (isSleeping(ba) || ba.isPlayer === ba.isType('CHARM')) return;
+    this.game.action(async () => {
+      await this.walk.moveTo(p);
+      this.game.nextSkill(new FightMode(this.game, ba));
+    });
+  }
+  override right(): void { ctx.V.clear(1, 0, 0); this.game.setMode(new BasicMode(this.game)); }
+  override actions(): Action[] {
+    const back = { label: 'もどる', run: () => this.right() };
+    if (!canAct(this.ba)) return [back];
+    return [back, { label: 'ここで行動', run: () => { this.game.moveCursor({ x: this.ba.x, y: this.ba.y }); this.left(); } }];
+  }
+}
+
+/** 攻撃する相手を選ぶ（FightManager.java の操作部分） */
+export class FightMode extends Mode {
+  readonly fight: Fight;
+  skill = -1;
+  private bb: Body | null = null;
+  constructor(game: Game, readonly ba: Body) { super(game); this.fight = new Fight(ba); }
+  override enter(): void { this.bb = null; this.game.setHelp(HELP.FIGHT2, 1); }
+
+  /** 次に使える技へ。なくなったら false */
+  next(): boolean {
+    while (++this.skill < this.ba.atk.length) if (this.fight.select(this.skill, false)) return true;
+    return false;
+  }
+  private inRange(p: Point): boolean { return ctx.V.get(1, 0, p.x, p.y) !== 0; }
+
+  override hover(p: Point): void {
+    const V = ctx.V, game = this.game, attack = this.fight.attack!;
+    const was = this.inRange(game.cursor), now = this.inRange(p);
+    game.moveCursor(p, false);
+    if (was || now) V.clear(4, 0, 0);
+    game.paintCursor();
+    if (now) attack.setTarget(p.x, p.y);
+    const bb = (this.bb = this.fight.target = game.search(p.x, p.y));
+    attack.selectTarget(bb);
+    if (game.first) game.setHelp(...tutorial(this.ba, bb, this.skill));
+    else game.setHelp(bb ? HELP.FIGHT1 : HELP.FIGHT2, bb ? 2 : 1);
+    if (bb && bb !== this.ba) {
+      if (!attack.isTarget(bb)) return;
+      this.fight.setCounter(bb);
+      game.setAPanel(attack, this.fight.counter);
+    } else {
+      game.closeAPanel();
+      attack.selectTarget(null);
+    }
+  }
+  override left(): void {
+    const p = this.game.cursor;
+    if (p.x === this.ba.x && p.y === this.ba.y) { this.game.nextSkill(this); return; }
+    if (this.inRange(p) && this.fight.attack!.searchTargets()) {
+      this.game.action(async () => { await this.fight.run(); await this.game.setEnd(this.ba, false); });
+    }
+  }
+  override right(): void { this.game.rewalk(this.ba); }
+  override isNext(p: Point): boolean { return ctx.V.get(1, 0, p.x, p.y) === 3 && !!this.game.search(p.x, p.y); }
+  override showBody(): void {}
+  override showPlace(): void {}
+  override actions(): Action[] {
+    const p = this.game.cursor;
+    const list: Action[] = [
+      { label: 'もどる', run: () => this.right() },
+      { label: '次の技', run: () => { this.leave(); this.game.nextSkill(this); } },
+    ];
+    if (this.bb && this.bb !== this.ba && this.inRange(p) && this.fight.attack!.isTarget(this.bb)) list.push({ label: '攻撃', primary: true, run: () => this.left() });
+    else list.push({ label: '行動終了', run: () => { this.leave(); const m = new EndMode(this.game, this.ba); this.game.setMode(m); m.left(); } });
+    return list;
+  }
+  /** カーソルを自分に戻し、狙いの表示を片付ける */
+  private leave(): void {
+    this.game.closeAPanel(); this.game.closeHPanel(); this.game.closeTPanel();
+    ctx.V.clear(4, 0, 0);
+    this.game.moveCursor({ x: this.ba.x, y: this.ba.y }, false);
+  }
+}
+
+/** 行動を終えるかの確認 */
+export class EndMode extends Mode {
+  constructor(game: Game, private ba: Body) { super(game); }
+  override enter(): void {
+    ctx.V.clear(1, 0, 0);
+    ctx.V.set(1, 0, this.ba.x, this.ba.y, 3);
+    ctx.V.set(3, 0, this.ba.x, this.ba.y, 1);
+    this.game.setHelp(HELP.END, 1);
+  }
+  override left(): void {
+    ctx.V.set(1, 0, this.ba.x, this.ba.y, 0);
+    const { x, y } = this.game.cursor;
+    const away = x !== this.ba.x || y !== this.ba.y;
+    this.game.action(() => this.game.setEnd(this.ba, away));
+  }
+  override right(): void { this.game.rewalk(this.ba); }
+  override isNext(p: Point): boolean { return canAct(this.game.search(p.x, p.y)); }
+  override actions(): Action[] { return [{ label: 'もどる', run: () => this.right() }, { label: '行動終了', primary: true, run: () => this.left() }]; }
+}
+
+/** 行動済みのキャラに出る「交代」などの確認の共通部分 */
+abstract class SpecialMode extends Mode {
+  protected abstract icon: number;
+  protected abstract label: string;
+  constructor(game: Game, protected ba: Body) { super(game); }
+  override enter(): void {
+    const { x, y } = this.ba, V = ctx.V;
+    V.clear(1, 0, 0);
+    V.set(1, 0, x, y, 4); V.set(3, 0, x, y, this.icon); V.set(4, 0, x, y, 0);
+  }
+  override hover(p: Point): void { this.right(); this.game.mode.hover(p); }
+  override left(): void {
+    this.game.action(async () => {
+      await this.run();
+      ctx.V.set(1, 0, this.ba.x, this.ba.y, 0);
+      this.game.setMode(new BasicMode(this.game));
+    });
+  }
+  protected abstract run(): Promise<void>;
+  override right(): void {
+    ctx.V.set(1, 0, this.ba.x, this.ba.y, 0);
+    ctx.V.set(3, 0, this.ba.x, this.ba.y, 1);
+    this.game.setMode(new BasicMode(this.game));
+  }
+  override actions(): Action[] { return [{ label: 'もどる', run: () => this.right() }, { label: this.label, primary: true, run: () => this.left() }]; }
+}
+
+/** 補欠と交代する。交代したキャラはすぐに動ける（ChangePaint.java） */
+export class ChangeMode extends SpecialMode {
+  protected icon = 5; protected label = '交代';
+  constructor(game: Game, ba: Body, private bb: Body) { super(game, ba); }
+  override enter(): void {
+    super.enter();
+    this.bb.x = this.ba.x; this.bb.y = this.ba.y;
+    this.game.setSPanel(this.bb);
+    this.game.setHelp(HELP.CHANGE, 1);
+  }
+  protected async run(): Promise<void> {
+    const p = { x: this.ba.x, y: this.ba.y };
+    this.game.replaceChara(this.ba, this.bb);
+    await this.game.setAnime(-10, 0, p, p);
+    await this.game.setAnime(-8, this.bb.img, p, p);
+  }
+}
+
+/** 能力を1.5倍にして、以後は自動で戦う（BerserkPaint.java） */
+export class BerserkMode extends SpecialMode {
+  protected icon = 6; protected label = '暴走';
+  protected async run(): Promise<void> {
+    const b = this.ba, p = { x: b.x, y: b.y };
+    b.setTypeState('BERSERK', true);
+    b.hp = b.hpMax;
+    for (const k of ['str', 'def', 'mst', 'mdf', 'hit', 'mis'] as const) b[k] = Math.trunc(b[k] * 1.5);
+    ctx.charas.splice(ctx.charas.indexOf(b), 1);
+    ctx.charas.unshift(b);
+    ctx.V.set(3, 0, b.x, b.y, 0);
+    await this.game.setAnime(1, -1, p, p);
+    await this.game.setAnime(-7, 12, p, p);
+  }
+}
+
+/** 全ステージクリア後の妹の覚醒（KakuseiPaint.java） */
+export class AwakenMode extends SpecialMode {
+  protected icon = 2; protected label = '覚醒';
+  protected async run(): Promise<void> {
+    const p = { x: this.ba.x, y: this.ba.y }, k = this.game.awaken(this.ba);
+    ctx.V.set(3, 0, p.x, p.y, 0);
+    ctx.V.set(5, 0, p.x, p.y, 0);
+    await this.game.setAnime(1, -11, p, p);
+    await this.game.setAnime(1, -9, p, p);
+    ctx.V.set(2, 0, p.x, p.y, k.img);
+  }
+}
+
+/** キャンプ */
+export class CampMode extends Mode {
+  private get camp() { return this.game.camp!; }
+  override enter(): void { this.refresh(); }
+  private refresh(): void {
+    const { held, cursor: c } = this.camp;
+    let h = HELP.CAMP;
+    if (held) h = held.kind === 'CHARA' ? HELP.CAMP_CHARA : held.kind === 'DOLL' ? HELP.CAMP_DOLL : HELP.CAMP_ITEM;
+    else if (ctx.V.get(3, 0, c.x, c.y) !== 0) h = c.x < 14 ? HELP.CAMP_CLASS : HELP.CAMP_NOTE;
+    this.game.setHelp(h, 1);
+  }
+  private do(f: () => void): void { f(); this.refresh(); }
+  override hover(p: Point): void { this.game.cursor = p; this.do(() => this.camp.hover(p)); this.game.paintCursor(); }
+  override left(): void { this.do(() => this.camp.left()); }
+  override right(): void { this.do(() => this.camp.right()); }
+  override isNext(p: Point): boolean { return ctx.V.get(1, 0, p.x, p.y) === 0 && !!this.camp.equip.search(p.x, p.y); }
+  /** 転職は取り消すと経験値が消えるので、必ず2回タップにする */
+  override isQuick(): boolean { return !!this.camp.held && this.camp.held.kind !== 'CLASS'; }
+
+  sort(): void { this.do(() => { if (this.camp.release()) this.camp.sort(); }); }
+  notes(): void { this.do(() => { if (this.camp.release()) this.camp.skillNotes(); }); }
+  dust(): void { this.do(() => { if (this.camp.release()) this.camp.removeDust(); }); }
+
+  override actions(): Action[] {
+    const { held, marked, cursor: c } = this.camp;
+    if (marked) return [{ label: 'やめる', run: () => this.do(() => this.camp.cancelMark()) }, { label: marked.x < 14 ? '職業を外す' : '消す', primary: true, run: () => this.left() }];
+    if (held) {
+      const back = { label: held.kind === 'CHARA' ? '元に戻す' : '倉庫へ', run: () => this.do(() => { this.camp.release(); }) };
+      const slot = c.x < 14 && (c.y === DOLL_ROW || ctx.V.get(1, 0, c.x, c.y) !== 0);
+      return held.kind === 'CLASS' && slot ? [back, { label: 'ここに置く', primary: true, run: () => this.left() }] : [back];
+    }
+    const b = this.camp.equip.search(c.x, c.y);
+    return [
+      { label: 'くわしく', run: () => { if (b) this.game.setAnalyze(b); } },
+      { label: '整理', run: () => this.sort() },
+      { label: '技リスト', run: () => this.notes() },
+      { label: '出撃', primary: true, run: () => this.game.hooks.depart() },
+    ];
+  }
+}

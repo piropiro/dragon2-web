@@ -1,0 +1,56 @@
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: #1b2340; color: #fff; overflow: hidden; overscroll-behavior: none;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#app { height: 100dvh; display: flex; align-items: center; justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+canvas { display: block; touch-action: none; outline: none; }
+#map { background: #fff; margin: 0 auto; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid #ffd84a; outline-offset: -2px; }
+button:disabled { opacity: .4; cursor: default; }
+
+#menu { display: flex; height: 36px; background: #000096; }
+#menu button { background: none; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+@media (hover: hover) { #menu button:hover:not(:disabled) { background: #2a3ad0; } }
+#menu button[aria-pressed="true"], #menu button[aria-pressed="true"]:hover { background: #fff; color: #000096; }
+#menu .push { margin-left: auto; }
+
+#side { display: none; }
+#actions { display: flex; gap: 8px; }
+#actions button { flex: 1 1 0; min-height: 48px; border-radius: 6px; background: #3a4a8c; font-size: 15px; font-weight: 600; padding: 0 4px; }
+#actions button.primary { background: #ffd84a; color: #1b2340; }
+#actions button:active:not(:disabled) { filter: brightness(1.25); }
+
+/* 小さい画面: 情報とボタンをマップの外に出す */
+.compact #app { flex-direction: column; justify-content: flex-start; }
+.compact #side { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.compact #menu { height: 44px; }
+.compact #menu button { flex: 1; padding: 0 4px; font-size: 13px; }
+.compact #menu .push { margin-left: 0; }
+.compact.wide #app { flex-direction: row; justify-content: center; }
+.compact.wide #menu { height: 36px; }
+.title #menu, .title #side { display: none; }
+.compact.title #app { justify-content: center; }
+
+dialog { margin: auto; width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  background: #000096; color: #fff; border: 2px solid #fff; outline: 4px solid #000096; padding: 20px; user-select: text; -webkit-user-select: text; }
+dialog.over { background: #960000; outline-color: #960000; }
+dialog::backdrop { background: rgba(10, 14, 32, .6); }
+dialog h1 { font-size: 22px; margin-bottom: 14px; }
+dialog p { font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
+dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 15px; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+dialog dt { opacity: .8; }
+dialog label { display: block; font-size: 14px; margin-bottom: 12px; }
+dialog input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; font-size: 16px; color: #1b2340; background: #fff; border: 0; border-radius: 4px; }
+dialog .list { display: grid; gap: 8px; }
+dialog .list button { min-height: 48px; border-radius: 6px; background: #2a3ad0; padding: 8px 14px; text-align: left; font-size: 15px; }
+dialog.over .list button { background: #6e0000; }
+dialog .list button.primary { background: #ffd84a; color: #1b2340; font-weight: 600; text-align: center; }
+dialog .list button.plain { background: none; text-align: center; }
+dialog .list small { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }
+dialog .error { background: #960000; padding: 8px 12px; }

@@ -1,0 +1,208 @@
+import { Body, idiv } from './types';
+import { ctx } from './context';
+import { Luck } from './luck';
+
+const STATS = ['str', 'def', 'mst', 'mdf', 'hit', 'mis'] as const;
+const STAT_TEXT = { str: '攻撃力', def: '防御力', mst: '魔法力', mdf: '抵抗力', hit: '命中率', mis: '回避率' };
+type Stat = (typeof STATS)[number];
+const max = (s: Stat) => `${s}Max` as `${Stat}Max`;
+
+/** 装備・経験値・レベルアップ（Equip.java） */
+export class Equip {
+  constructor(readonly bodies: Body[]) {}
+
+  /** ユニットの goalX/goalY が装備欄の行を表し、その右のマスに装備品が並ぶ */
+  private slot(b: Body, i: number): Body | null {
+    return this.bodies.find((e) => e.color === 'GREEN' && e.x === b.goalX + i && e.y === b.goalY) ?? null;
+  }
+  have(b: Body): boolean {
+    return this.bodies.some((e) => e.img === b.img && e.name === b.name && !(e.y === 14 && e.x >= 14));
+  }
+
+  /** 出撃するユニット。後ろから順に配置される */
+  getPlayers(): Body[] {
+    const list: Body[] = [];
+    for (let i = 4; i >= 0; i--) {
+      const b = this.bodies.find((e) => e.x === 1 && e.y === 1 + i * 3);
+      if (!b) continue;
+      b.color = 'BLUE';
+      this.equip(b);
+      list.push(b);
+    }
+    return list;
+  }
+
+  /** 交代できる補欠。レギュラーの7マス右に置いたキャラ */
+  getReserve(b: Body): Body | null {
+    if (!b.isPlayer) return null;
+    const r = this.bodies.find((e) => e.isPlayer && e.goalX === b.goalX + 7 && e.goalY === b.goalY) ?? null;
+    if (r) this.equip(r);
+    return r;
+  }
+  search(x: number, y: number): Body | null { return this.bodies.find((e) => e.x === x && e.y === y) ?? null; }
+
+  equip(b: Body): void {
+    b.setMax();
+    b.newType();
+    if (b.kind === 'DOLL') { this.equipDoll(b); return; }
+    for (let i = 1; i <= 4; i++) {
+      const e = this.slot(b, i);
+      if (!e) continue;
+      b.mergeTypeState(e.attrList);
+      if (i >= 2) for (const s of STATS) b[s] += e[s];
+    }
+    this.learn(b);
+    restrict(b);
+  }
+
+  private equipDoll(b: Body): void {
+    for (let i = 2; i < 12; i++) {
+      const e = this.slot(b, i);
+      if (!e) continue;
+      for (const s of STATS) b[s] += e[s];
+      b.mergeTypeState(e.attrList);
+    }
+    b.atk[0] = this.slot(b, 2)?.atk[0] ?? 0;
+    b.atk[2] = this.slot(b, 5)?.atk[0] ?? 0;
+    b.atk[5] = this.slot(b, 6)?.atk[0] ?? 0;
+    b.atk[1] = 0;
+    const mats = [8, 9, 10, 11].map((i) => this.slot(b, i));
+    if (mats.some((m) => !m)) return;
+    const n = mats.map((m) => (m!.img % 3) + idiv(m!.img, 75) * 3);
+    b.atk[1] = (n[0] + n[1] * 3 + n[2] * 9 + n[3] * 27) % ctx.attacks.length;
+  }
+
+  /** 装備と熟練度から使える技を決める。新しく覚えた枠を返す */
+  private learn(b: Body): boolean[] {
+    const learned = new Array<boolean>(6).fill(false);
+    const [job, weapon, armor, item] = [1, 2, 3, 4].map((i) => this.slot(b, i));
+    if (job) b.atk[0] = job.atk[0];
+    if (weapon) {
+      b.atk[0] = weapon.atk[0];
+      if (b.atk[1] !== weapon.atk[1]) b.atk[1] = 0;
+    } else {
+      b.atk[0] = ctx.attacks[b.atk[0]].attackN1;
+      b.atk[1] = 0;
+    }
+    if (!armor || b.atk[2] !== armor.atk[0]) b.atk[2] = 0;
+    if (!item || b.atk[5] !== item.atk[0]) b.atk[5] = 0;
+    const take = (i: number, e: Body | null, j: number, need: number): boolean => {
+      if (!e || b.atk[i] === e.atk[j] || e.atk[j] === 0 || e.exp < need) return false;
+      b.atk[i] = e.atk[j];
+      return true;
+    };
+    learned[1] = take(1, weapon, 1, 100);
+    learned[2] = take(2, armor, 0, 100);
+    learned[5] = take(5, item, 0, 100);
+    if (job && job.atk[1] !== 0 && job.atk[1] !== b.atk[3] && job.atk[1] !== b.atk[4]) {
+      if (b.atk[3] === 0) learned[3] = take(3, job, 1, 200);
+      else {
+        const old = b.atk[4];
+        learned[4] = take(4, job, 1, 200);
+        if (old !== 0 && learned[4]) b.atk[3] = old;
+      }
+    }
+    return learned;
+  }
+
+  /** ba が bb を倒したときの経験値 */
+  getExp(ba: Body, bb: Body): void {
+    let i = bb.exp;
+    if (ba.level !== 0) {
+      if (bb.level === 0) i = Math.trunc(i * 1.5);
+      else if (ba.level > bb.level) i = idiv(i, Math.min(ba.level - bb.level + 1, 4));
+      else i += idiv(i * (bb.level - ba.level), 2);
+    }
+    ba.exp += i;
+    bb.exp = 0;
+    const doll = ba.kind === 'DOLL';
+    for (let k = doll ? 2 : 1; k <= (doll ? 11 : 4); k++) {
+      const e = this.slot(ba, k);
+      if (e) e.exp = Math.trunc(e.exp + (doll ? i * 1.5 : i));
+    }
+  }
+
+  async levelup(b: Body): Promise<void> {
+    const uw = ctx.uw;
+    if (b.level === 0) {
+      if (b.exp >= 1000) {
+        b.exp -= 1000;
+        uw.setMPanel(b.name + 'は'); uw.setMPanel('レベルが上がった。');
+        this.statusUp(b);
+        await uw.startMPanel(b);
+      }
+      for (let i = 2; i <= 11; i++) itemUp(this.slot(b, i));
+      return;
+    }
+    for (let i = 1; i <= 4; i++) itemUp(this.slot(b, i));
+    while (b.exp >= 100) {
+      b.exp -= 100;
+      if (b.name.length <= 1) uw.setMPanel(b.name + 'はレベルが上がった。');
+      else { uw.setMPanel(b.name + 'は'); uw.setMPanel('レベルが上がった。'); }
+      this.statusUp(b);
+      b.level++;
+    }
+    const learned = this.learn(b);
+    ([[1, '武器'], [2, '防具'], [3, '職業'], [4, '職業'], [5, '小物']] as const).forEach(([i, s]) => {
+      if (!learned[i]) return;
+      const name = ctx.attacks[b.atk[i]].name;
+      uw.setMPanel(s + 'レベルが上がった。');
+      if (name.length <= 5) uw.setMPanel(name + 'を覚えた。');
+      else { uw.setMPanel(name + 'を'); uw.setMPanel('覚えた。'); }
+    });
+    await uw.startMPanel(b);
+  }
+
+  private statusUp(b: Body): void {
+    const oldHp = b.hpMax;
+    const old = STATS.map((s) => idiv(b[max(s)], 10));
+    const job = this.slot(b, 1), item = this.slot(b, 4);
+    if (b.level === 0) {
+      b.hpMax += 10;
+      for (const s of STATS) b[max(s)] *= 2;
+    } else if (!job) {
+      b.hpMax += Luck.rnd(2);
+      for (const s of STATS) b[max(s)] += Luck.rnd(12);
+    } else {
+      b.hpMax += idiv(job.hpMax + (item?.hpMax ?? 0) + Luck.rnd(9), 10);
+      for (const s of STATS) b[max(s)] += idiv(job[max(s)] + (item?.[max(s)] ?? 0), 10);
+    }
+    restrict(b);
+    const up = (text: string, k: number): number => {
+      if (k > 0) ctx.uw.setMPanel(`${text}が ${k} 上がった。`);
+      return k;
+    };
+    b.hp += up('ＨＰ', b.hpMax - oldHp);
+    STATS.forEach((s, i) => { b[s] += up(STAT_TEXT[s], idiv(b[max(s)], 10) - old[i]); });
+  }
+}
+
+function itemUp(e: Body | null): void {
+  if (!e || e.exp < 1000) return;
+  e.exp -= 1000;
+  e.level += 10;
+  e.hpMax = idiv(e.hpMax * 3, 2) + 1;
+  for (const s of STATS) e[max(s)] = idiv(e[max(s)] * 3, 2) + 10;
+  restrict(e);
+}
+
+export function restrict(b: Body): void {
+  b.hpMax = Math.min(999, b.hpMax);
+  for (const s of STATS) b[max(s)] = Math.min(9999, b[max(s)]);
+}
+
+/** 敵の能力に個体差を付ける（VPanel.java の randomize）。level は周回数で、1周ごとに約1.5倍 */
+export function randomizeEnemies(enemies: Body[], level = 0): void {
+  let j = 256;
+  for (let k = level; k > 0; k--) j = Math.trunc(j * 1.5);
+  for (const b of enemies) {
+    if (b.level !== 0) b.level += level * 10;
+    b.hpMax = idiv(b.hpMax * j, 256);
+    for (const s of STATS) if (b[max(s)] !== 0) b[max(s)] = Math.max(0, idiv(b[max(s)] * j, 256) + Luck.swing(10, b) + 5);
+    restrict(b);
+    b.setMax();
+    b.newType();
+    if (b.color === 'RED' && !b.isType('ASK') && b.isType('TALKABLE')) for (const s of STATS) b[s] = Math.max(0, b[s] - 2);
+    if (b.isType('POWERUP')) for (const s of STATS) b[s] = Math.min(999, idiv(b[s] * 3, 2));
+  }
+}

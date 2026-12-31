@@ -428,9 +428,7 @@
 	{
 		"alive": true,
 		"atk": [132, 0, 0, 0, 0, 0],
-		"attrList": [
-			"FIRE_200"
-		],
+		"attrList": [],
 		"attrSet": null,
 		"color": "GREEN",
 		"def": 0,

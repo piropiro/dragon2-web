@@ -376,9 +376,7 @@
 	{
 		"alive": false,
 		"atk": [68, 0, 0, 0, 0, 0],
-		"attrList": [
-			"ANTI_POISON"
-		],
+		"attrList": [],
 		"attrSet": null,
 		"color": "GREEN",
 		"def": 2,

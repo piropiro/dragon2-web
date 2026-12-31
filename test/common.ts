@@ -19,16 +19,21 @@ ctx.magicHalf = false;
 ctx.wideWave = false;
 /** 原作は同じ武器系統の中でしか転職できない */
 ctx.freeJob = false;
+/** 原作は小物の数字もレベルアップの伸びに加わる */
+ctx.itemGrowth = true;
 export const slots = parse(campMap).map((r, y) => ([1, 4, 7, 10].includes(y) ? r.map((n, x) => (x === 6 || x === 13 ? 0 : n)) : r));
 /** ステージ J の壁は木（サンゴ）に変えてある。比較のために元へ戻す */
 export const rows = (n: number): number[][] => parse(STAGES[n - 1].map).map((r) => (n === 10 ? r.map((t) => (t === 2 ? 5 : t)) : r));
-/** 盾の数字と能力、ドラゴンローブの数字と技、ドラゴンキラーの技の場所は原作から変えてある。比較のために元へ戻す */
+/** 防具と小物の数字と能力、ドラゴンローブの数字と技、ドラゴンキラーの技の場所は原作から変えてある。比較のために元へ戻す */
 const ORIGINAL: Record<string, Record<string, unknown>> = {
   ラージシールド: { mis: 2, misMax: 20 },
   ミニシールド: { hit: 0, hitMax: 0, mis: 1, misMax: 10 },
   マジックガード: { attrList: [], hit: 2, hitMax: 20, mis: 2, misMax: 20 },
   ドラゴンローブ: { atk: [17, 0, 0, 0, 0, 0], str: 3, strMax: 30, def: 2, defMax: 20, mst: 3, mstMax: 30, mdf: 2, mdfMax: 20, hit: 3, hitMax: 30, mis: 2, misMax: 20 },
   聖なる盾: { attrList: ['UNDEAD_KILLER'] },
+  ガントレット: { attrList: ['ANTI_POISON'] },
+  油玉: { attrList: ['FIRE_200'] },
+  ゴールドクロス: { attrList: ['THUNDER_200', 'SWORD_50'] },
 };
 const original = (d: Record<string, unknown>): Record<string, unknown> => ({
   ...d, ...ORIGINAL[d.name as string], ...(String(d.atk) === '60,123,0,0,0,0' ? { atk: [60, 0, 0, 123, 0, 0] } : {}),

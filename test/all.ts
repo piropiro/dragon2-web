@@ -5,6 +5,7 @@ import './dragon';
 import './breath';
 import './wave';
 import './job';
+import './growth';
 import './own';
 import './card';
 import './camp';

@@ -503,7 +503,8 @@
 		"atk": [0, 0, 0, 0, 0, 0],
 		"attrList": [
 			"THUNDER_200",
-			"SWORD_50"
+			"SWORD_50",
+			"MOVE_DOWN_1"
 		],
 		"attrSet": null,
 		"color": "GREEN",

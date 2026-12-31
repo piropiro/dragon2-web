@@ -55,6 +55,8 @@ export const ctx = {
   wideWave: true,
   /** どの職業にも転職できる。原作は同じ武器系統の中だけなので、原作との比較テストでだけ false にする */
   freeJob: true,
+  /** レベルアップの伸びに小物の数字も加える。原作は加えるので、原作との比較テストでだけ true にする */
+  itemGrowth: false,
 };
 
 export const isSleeping = (b: Body): boolean => b.isType(ctx.sleeping);

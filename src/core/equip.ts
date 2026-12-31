@@ -211,10 +211,12 @@ export class Equip {
     await uw.startMPanel(b);
   }
 
+  /** レベルアップ。伸びは職業とマテリアルで決まる */
   private statusUp(b: Body): void {
     const oldHp = b.hpMax;
     const old = STATS.map((s) => idiv(b[max(s)], 10));
-    const job = this.slot(b, 1), item = this.slot(b, 4), material = ctx.materialSlot ? this.slot(b, 5) : null;
+    // 原作はマテリアルも小物の枠に入る
+    const job = this.slot(b, 1), item = ctx.itemGrowth ? this.slot(b, 4) : null, material = ctx.materialSlot ? this.slot(b, 5) : null;
     if (b.level === 0) {
       b.hpMax += 10;
       for (const s of STATS) b[max(s)] *= 2;

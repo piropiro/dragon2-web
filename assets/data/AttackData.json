@@ -2717,7 +2717,7 @@
 			"SORA_200",
 			"SLEEP"
 		],
-		"energyCost": 2,
+		"energyCost": 1,
 		"energyType": "HIT",
 		"id": "none",
 		"image": "waza_bow.png",

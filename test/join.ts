@@ -85,11 +85,11 @@ slash.ba = unit({ mstMax: find('シルク')[0].mstMax });
 let shots = 0;
 while (slash.hasEnergy()) { slash.useEnergy(); shots++; }
 assert.equal(shots, 3);
-// 消費: 命中2と魔法2。足りないと使えない
-for (const [n, k, max] of [[dream, 'hit', 'hitMax'], [thrust, 'mst', 'mstMax']]) {
+// 消費: 命中1と魔法2。足りないと使えない
+for (const [n, k, max, cost] of [[dream, 'hit', 'hitMax', 1], [thrust, 'mst', 'mstMax', 2]]) {
   const b = unit(), a = attack(n, b), before = b[k];
   a.useEnergy();
-  assert.equal(b[k], before - 2);
-  assert.equal(attack(n, unit({ [max]: 10 })).hasEnergy(), false);
+  assert.equal(b[k], before - cost);
+  assert.equal(attack(n, unit({ [max]: (cost - 1) * 10 })).hasEnergy(), false);
 }
 console.log('join: OK');

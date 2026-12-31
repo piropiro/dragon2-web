@@ -70,6 +70,29 @@ class HPBar {
   }
 }
 
+/**
+ * 命中のバー。全長 16 で、技の命中を左から、相手の蓄積を右から伸ばす。重なれば（オレンジ）当たる。
+ * 命中が 16 を超えた分は、緑でもう一度左から重ねる
+ */
+function drawHitBar(g: G, a: Attack, x: number, y: number): void {
+  const { meichu } = a, store = a.target!.store, l = x + 54, t = y - 9;
+  /** from から to まで（0〜16）を塗る */
+  const bar = (from: number, to: number, c: string): void => {
+    const p = mid(0, from, 16) * 4, q = mid(0, to, 16) * 4;
+    if (q > p) { g.fillStyle = c; g.fillRect(l + p, t, q - p, 8); }
+  };
+  g.fillStyle = '#fff';
+  g.fillText('命中', x, y);
+  g.fillText(String(meichu), x + 32, y, 18);
+  g.fillRect(l - 2, t - 2, 68, 12);
+  g.fillStyle = '#000'; g.fillRect(l - 1, t - 1, 66, 10);
+  bar(0, meichu, 'yellow');
+  bar(16 - store, 16, 'yellow');
+  bar(16 - store, meichu, 'orange');
+  bar(0, meichu - 16, 'rgb(40,180,60)');
+  g.fillStyle = '#fff'; g.fillText(String(store), l + 69, y, 18);
+}
+
 /** 顔・名前・HP と4行の情報が入るパネルの共通部分 */
 abstract class StatusBase extends Panel {
   protected bar = new HPBar();
@@ -205,8 +228,7 @@ export class StatusPanel extends StatusBase {
       const r = a.rate(b) / 100;
       this.line(g, '倍率　' + (Number.isInteger(r) ? r.toFixed(1) : r), 1, 2);
     }
-    this.line(g, '命中　' + a.meichu, 0, 3);
-    this.line(g, '蓄積　' + b.store, 1, 3);
+    drawHitBar(g, a, 10, 117);
   }
 
   /** 技の説明書 */

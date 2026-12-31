@@ -1,16 +1,20 @@
 import { FINAL_MAP, stageName } from '../core/save';
 import { IMG, sprite } from './assets';
 import type { Game } from './game';
+import { drawTile } from './ground';
 
 /** ステージの全体を半分の大きさで描く */
 function thumbnail(game: Game, map: number): HTMLCanvasElement {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!;
-  c.width = 320; c.height = 240;
-  g.scale(0.5, 0.5);
-  g.imageSmoothingQuality = 'high';
+  const full = document.createElement('canvas'), g = full.getContext('2d')!;
+  full.width = 640; full.height = 480;
   const { rows, units } = game.preview(map);
-  rows.forEach((row, y) => row.forEach((tile, x) => sprite(g, IMG.back, tile, x * 32, y * 32)));
-  for (const u of units) sprite(g, IMG.chara, u.img, u.x * 32, u.y * 32);
+  rows.forEach((row, y) => row.forEach((tile, x) => drawTile(g, map, tile, x, y)));
+  for (const u of units) sprite(g, IMG.chara, u.img, u.x * 32, u.y * 32, 1);
+  // 1枚の絵にしてから縮める。別々に縮めると、絵の周りの枠線がにじむ
+  const c = document.createElement('canvas'), small = c.getContext('2d')!;
+  c.width = 320; c.height = 240;
+  small.imageSmoothingQuality = 'high';
+  small.drawImage(full, 0, 0, 320, 240);
   return c;
 }
 

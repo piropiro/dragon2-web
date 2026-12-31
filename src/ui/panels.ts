@@ -6,6 +6,7 @@ import type { Material, Summon, Treasure } from '../core/field';
 import { CAMP_PLACE, DAMAGE_TEXT, EFFECT_TEXT, ENERGY_TEXT, PLACE, TARGET_TEXT } from '../core/texts';
 import { TILE } from '../core/walk';
 import { IMG, sprite } from './assets';
+import { drawTile, sceneryName } from './ground';
 
 type G = CanvasRenderingContext2D;
 const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif';
@@ -127,7 +128,7 @@ abstract class StatusBase extends Panel {
   }
 }
 
-type Info = { getTurn(): number; treasure: Treasure | null; summon: Summon | null; material: Material | null; marks(b: Body): string };
+type Info = { map: number; getTurn(): number; treasure: Treasure | null; summon: Summon | null; material: Material | null; marks(b: Body): string };
 
 /** ユニット・地形・攻撃の情報（SPanel.java） */
 export class StatusPanel extends StatusBase {
@@ -266,7 +267,7 @@ export class StatusPanel extends StatusBase {
       g.fillText(list[0], 50, 32);
       list.slice(1).forEach((s, i) => this.line(g, s, 0, i));
     };
-    sprite(g, IMG.back, tile === TILE.WHITE ? TILE.CRYSTAL_BLUE : tile, 10, 10);
+    drawTile(g, this.info.map, tile === TILE.WHITE ? TILE.CRYSTAL_BLUE : tile, 0, 0, 10, 10);
     if (tile === TILE.WHITE) {
       const { treasure: t, material: m } = this.info;
       lines(['戦況データ', `ターン数　${turn} / ${t?.limitAt(null) ?? 0}`, `倒した数　${m?.count ?? 0}`, `宝箱の数　${t?.countText() ?? ''}`,
@@ -281,7 +282,10 @@ export class StatusPanel extends StatusBase {
       if (n === 64) lines(['召喚パネル（済）', '召喚済みです。', 'これ以上は出ません。']);
       else if (n < turn) lines(['召喚パネル', `時間制限　${turn} / ${n}`, '', '召喚待ちです。']);
       else lines(['召喚パネル', `時間制限　${turn} / ${n}`, '', '制限ターンを過ぎると', '敵が召喚されます。']);
-    } else lines(PLACE[tile] ?? ['']);
+    } else {
+      const [name, ...rest] = PLACE[tile] ?? [''];
+      lines([sceneryName(this.info.map, tile) ?? name, ...rest]);
+    }
   }
 }
 

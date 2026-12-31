@@ -2,6 +2,7 @@ import { Point, mid } from '../core/types';
 import { ctx } from '../core/context';
 import { IMG, sprite } from './assets';
 import type { Game } from './game';
+import { drawTile } from './ground';
 import { SKILL_TABS, TAB_COLS, skillTabAt } from './modes';
 import type { Panel } from './panels';
 
@@ -238,15 +239,15 @@ export class View {
     const [, g] = this.base, V = ctx.V;
     g.imageSmoothingEnabled = false;
     if (this.game.scene === 'title') { g.fillStyle = '#fff'; g.fillRect(0, 0, 640, 480); g.drawImage(IMG.title, 0, 0); return; }
-    const lifted = this.game.mode.lifted?.ghost;
+    const lifted = this.game.mode.lifted?.ghost, battle = this.game.scene === 'battle';
     for (let x = 0; x < V.w; x++) for (let y = 0; y < V.h; y++) {
       const X = x * 32, Y = y * 32, v = (p: number) => V.get(p, 0, x, y);
-      sprite(g, IMG.back, v(0), X, Y);
+      if (battle) drawTile(g, this.game.map, v(0), x, y); else sprite(g, IMG.back, v(0), X, Y);
       if (v(1)) sprite(g, IMG.waku, 15 + v(1), X, Y);
-      if (v(2) && !(lifted?.x === x && lifted.y === y)) sprite(g, IMG.chara, v(2), X, Y);
+      if (v(2) && !(lifted?.x === x && lifted.y === y)) sprite(g, IMG.chara, v(2), X, Y, battle ? 1 : 0); // 色の付いた地面では、絵の周りの灰色の枠線を除く
       if (v(3)) sprite(g, IMG.waku, v(3), X, Y);
       if (v(4)) sprite(g, IMG.waku, 30 + v(4), X, Y);
-      if (v(5)) sprite(g, IMG.status, v(5), X, Y);
+      if (v(5)) sprite(g, IMG.status, v(5), X, Y, battle ? 1 : 0);
     }
     const { cards, busy, cursor } = this.game;
     cards?.draw(g, busy ? null : cursor);

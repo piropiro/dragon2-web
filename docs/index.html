@@ -101,12 +101,12 @@ dialog .error { background: #960000; padding: 8px 12px; }
 Object.defineProperty(exports, "__esModule", { value: true });
 const assets_1 = require(1);
 const game_1 = require(11);
-const modes_1 = require(90);
-const dialogs_1 = require(92);
-const storage_1 = require(93);
+const modes_1 = require(93);
+const dialogs_1 = require(95);
+const storage_1 = require(96);
 const context_1 = require(73);
-const stageselect_1 = require(94);
-const view_1 = require(95);
+const stageselect_1 = require(97);
+const view_1 = require(98);
 const $ = (id) => document.getElementById(id);
 const map = $('map'), info = $('info');
 const root = document.documentElement;
@@ -445,9 +445,10 @@ const camp_1 = require(84);
 const save_1 = require(85);
 const card_1 = require(86);
 const anime_1 = require(87);
-const cardtable_1 = require(88);
-const panels_1 = require(89);
-const modes_1 = require(90);
+const ground_1 = require(88);
+const cardtable_1 = require(91);
+const panels_1 = require(92);
+const modes_1 = require(93);
 const parseMap = (text) => text.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
 const makeBodies = (list) => list.map(types_1.Body.from);
 const HERO_NAME = 'アレン', SISTER_NAME = 'エルナ';
@@ -491,7 +492,7 @@ class Game {
     large = new panels_1.LargePanel(() => this.redraw());
     message$ = new panels_1.MessagePanel();
     help = new panels_1.HelpPanel();
-    anime = new anime_1.Anime((ms) => this.sleep(ms));
+    anime = new anime_1.Anime((ms) => this.sleep(ms), (g, tile, p) => (0, ground_1.drawTile)(g, this.map, tile, p.x, p.y, 0, 0));
     constructor(redraw, hooks) {
         this.redraw = redraw;
         this.hooks = hooks;
@@ -1201,7 +1202,7 @@ exports.STAGES = [
 35:(module,exports,require)=>{module.exports=[{"alive":true,"atk":[39,0,0,0,0,0],"attrList":["ANTI_POISON","ICE_200"],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":24,"hitMax":240,"hp":20,"hpMax":20,"img":36,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":13,"misMax":130,"moveStep":5,"moveType":"LITE","mst":0,"mstMax":0,"name":"スネイク","range":7,"scope":1,"store":8,"str":15,"strMax":150,"x":9,"y":7},{"alive":true,"atk":[39,0,0,0,0,0],"attrList":["ANTI_POISON","ICE_200"],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":24,"hitMax":240,"hp":20,"hpMax":20,"img":36,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":13,"misMax":130,"moveStep":5,"moveType":"LITE","mst":0,"mstMax":0,"name":"スネイク","range":7,"scope":1,"store":8,"str":15,"strMax":150,"x":10,"y":13},{"alive":true,"atk":[39,0,0,0,0,0],"attrList":["ANTI_POISON","ICE_200"],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":24,"hitMax":240,"hp":20,"hpMax":20,"img":36,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":13,"misMax":130,"moveStep":5,"moveType":"LITE","mst":0,"mstMax":0,"name":"スネイク","range":7,"scope":1,"store":8,"str":15,"strMax":150,"x":10,"y":1},{"alive":true,"atk":[39,0,0,0,0,0],"attrList":["ANTI_POISON","ICE_200"],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":24,"hitMax":240,"hp":20,"hpMax":20,"img":36,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":13,"misMax":130,"moveStep":5,"moveType":"LITE","mst":0,"mstMax":0,"name":"スネイク","range":7,"scope":1,"store":8,"str":15,"strMax":150,"x":17,"y":3},{"alive":true,"atk":[39,0,0,0,0,0],"attrList":["ANTI_POISON","ICE_200"],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":24,"hitMax":240,"hp":20,"hpMax":20,"img":36,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":13,"misMax":130,"moveStep":5,"moveType":"LITE","mst":0,"mstMax":0,"name":"スネイク","range":7,"scope":1,"store":8,"str":15,"strMax":150,"x":17,"y":11},{"alive":true,"atk":[3,0,0,0,0,0],"attrList":["SWORD_50","THUNDER_200"],"attrSet":null,"color":"RED","def":8,"defMax":80,"exp":20,"goalX":0,"goalY":0,"hit":30,"hitMax":300,"hp":15,"hpMax":15,"img":96,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":14,"misMax":140,"moveStep":4,"moveType":"FLY","mst":0,"mstMax":0,"name":"闇ガラス","range":6,"scope":1,"store":8,"str":13,"strMax":130,"x":6,"y":2},{"alive":true,"atk":[3,0,0,0,0,0],"attrList":["SWORD_50","THUNDER_200"],"attrSet":null,"color":"RED","def":8,"defMax":80,"exp":20,"goalX":0,"goalY":0,"hit":30,"hitMax":300,"hp":15,"hpMax":15,"img":96,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":14,"misMax":140,"moveStep":4,"moveType":"FLY","mst":0,"mstMax":0,"name":"闇ガラス","range":6,"scope":1,"store":8,"str":13,"strMax":130,"x":6,"y":12},{"alive":true,"atk":[3,0,0,0,0,0],"attrList":["SWORD_50","THUNDER_200"],"attrSet":null,"color":"RED","def":8,"defMax":80,"exp":20,"goalX":0,"goalY":0,"hit":30,"hitMax":300,"hp":15,"hpMax":15,"img":96,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":14,"misMax":140,"moveStep":4,"moveType":"FLY","mst":0,"mstMax":0,"name":"闇ガラス","range":6,"scope":1,"store":8,"str":13,"strMax":130,"x":13,"y":2},{"alive":true,"atk":[3,0,0,0,0,0],"attrList":["SWORD_50","THUNDER_200"],"attrSet":null,"color":"RED","def":8,"defMax":80,"exp":20,"goalX":0,"goalY":0,"hit":30,"hitMax":300,"hp":15,"hpMax":15,"img":96,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":14,"misMax":140,"moveStep":4,"moveType":"FLY","mst":0,"mstMax":0,"name":"闇ガラス","range":6,"scope":1,"store":8,"str":13,"strMax":130,"x":13,"y":12},{"alive":true,"atk":[5,0,0,0,0,0],"attrList":["UNDEAD","FIRE_200","THUNDER_200"],"attrSet":null,"color":"RED","def":16,"defMax":160,"exp":20,"goalX":0,"goalY":0,"hit":20,"hitMax":200,"hp":20,"hpMax":20,"img":53,"kind":"CHARA","level":3,"limitTurn":10,"mdf":6,"mdfMax":60,"mis":12,"misMax":120,"moveStep":4,"moveType":"HEAVY","mst":0,"mstMax":0,"name":"重装ガイコツ","range":9,"scope":1,"store":8,"str":17,"strMax":170,"x":15,"y":7},{"alive":true,"atk":[21,0,0,9,0,0],"attrList":["FIRE_50","ANTI_SLEEP"],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":24,"hitMax":240,"hp":30,"hpMax":30,"img":16,"kind":"CHARA","level":4,"limitTurn":12,"mdf":6,"mdfMax":60,"mis":12,"misMax":120,"moveStep":4,"moveType":"LITE","mst":0,"mstMax":0,"name":"サムライ猫","range":3,"scope":1,"store":8,"str":22,"strMax":220,"x":19,"y":7},{"alive":true,"atk":[0,0,0,0,0,0],"attrList":["ICE_50","ANTI_SLEEP"],"attrSet":null,"color":"GREEN","def":2,"defMax":20,"exp":0,"goalX":0,"goalY":0,"hit":3,"hitMax":30,"hp":1,"hpMax":1,"img":90,"kind":"ARMOR","level":5,"limitTurn":15,"mdf":2,"mdfMax":20,"mis":2,"misMax":20,"moveStep":0,"moveType":"NONE","mst":2,"mstMax":20,"name":"山羊のマント","range":0,"scope":0,"store":8,"str":0,"strMax":0,"x":1,"y":7},{"alive":true,"atk":[40,0,0,0,0,0],"attrList":[],"attrSet":null,"color":"GREEN","def":0,"defMax":0,"exp":0,"goalX":0,"goalY":0,"hit":7,"hitMax":70,"hp":1,"hpMax":1,"img":97,"kind":"WEPON","level":3,"limitTurn":9,"mdf":0,"mdfMax":0,"mis":0,"misMax":0,"moveStep":0,"moveType":"NONE","mst":0,"mstMax":0,"name":"ポイズンダガー","range":0,"scope":0,"store":8,"str":1,"strMax":10,"x":10,"y":7},{"alive":true,"atk":[1,51,0,0,0,0],"attrList":["MOVE_UP_1"],"attrSet":null,"color":"GREEN","def":3,"defMax":30,"exp":0,"goalX":19,"goalY":7,"hit":12,"hitMax":120,"hp":6,"hpMax":6,"img":154,"kind":"CLASS","level":7,"limitTurn":12,"mdf":0,"mdfMax":0,"mis":6,"misMax":60,"moveStep":0,"moveType":"NONE","mst":0,"mstMax":0,"name":"職：サムライ","range":0,"scope":0,"store":8,"str":15,"strMax":150,"x":19,"y":8}]
 },
 /* assets/data/stages/D10.txt */
-36:(module,exports,require)=>{module.exports="4 3 3 3 3 3 3 3 3 3 3 3 5 5 5 5 5 5 5 5 \r\n4 3 0 0 0 0 0 0 0 0 0 3 4 4 4 4 4 4 4 4 \r\n4 3 0 0 0 5 0 5 0 0 0 3 5 5 5 5 5 5 5 5 \r\n4 3 0 0 16 3 0 3 16 0 0 3 4 4 4 4 4 4 4 4 \r\n4 3 0 0 3 4 0 4 3 0 0 3 4 4 4 4 4 4 4 4 \r\n4 3 0 3 4 4 0 4 4 3 3 3 4 4 4 4 4 4 4 4 \r\n4 3 0 3 4 4 18 4 4 3 0 3 4 4 4 4 4 4 4 4 \r\n4 3 0 0 3 4 4 4 3 0 0 3 4 4 4 4 4 4 4 4 \r\n4 3 0 0 16 3 4 3 16 0 0 3 3 3 3 3 3 3 3 3 \r\n4 3 0 0 0 0 22 0 0 0 0 0 0 0 0 0 0 0 0 3 \r\n4 3 0 0 3 3 3 3 3 3 3 0 0 0 0 15 0 15 0 3 \r\n4 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 15 0 0 3 \r\n4 3 0 0 0 0 0 0 0 0 0 0 0 0 0 15 0 15 0 3 \r\n4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 0 0 0 17 3 \r\n4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 \r\n"
+36:(module,exports,require)=>{module.exports="4 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2 2 2 2 \n4 3 0 0 0 0 0 0 0 0 0 3 4 4 4 4 4 4 4 4 \n4 3 0 0 0 2 0 2 0 0 0 3 2 2 2 2 2 2 2 2 \n4 3 0 0 16 3 0 3 16 0 0 3 4 4 4 4 4 4 4 4 \n4 3 0 0 3 4 0 4 3 0 0 3 4 4 4 4 4 4 4 4 \n4 3 0 3 4 4 0 4 4 3 3 3 4 4 4 4 4 4 4 4 \n4 3 0 3 4 4 18 4 4 3 0 3 4 4 4 4 4 4 4 4 \n4 3 0 0 3 4 4 4 3 0 0 3 4 4 4 4 4 4 4 4 \n4 3 0 0 16 3 4 3 16 0 0 3 3 3 3 3 3 3 3 3 \n4 3 0 0 0 0 22 0 0 0 0 0 0 0 0 0 0 0 0 3 \n4 3 0 0 3 3 3 3 3 3 3 0 0 0 0 15 0 15 0 3 \n4 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 15 0 0 3 \n4 3 0 0 0 0 0 0 0 0 0 0 0 0 0 15 0 15 0 3 \n4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 0 0 0 17 3 \n4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 \n"
 },
 /* assets/data/stages/E10.json */
 37:(module,exports,require)=>{module.exports=[{"alive":true,"atk":[5,0,0,25,0,0],"attrList":[],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":22,"hitMax":220,"hp":20,"hpMax":20,"img":62,"kind":"CHARA","level":3,"limitTurn":7,"mdf":12,"mdfMax":120,"mis":12,"misMax":120,"moveStep":4,"moveType":"TWIN","mst":15,"mstMax":150,"name":"マーメイド","range":6,"scope":2,"store":8,"str":15,"strMax":150,"x":11,"y":10},{"alive":true,"atk":[5,0,0,25,0,0],"attrList":[],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":22,"hitMax":220,"hp":20,"hpMax":20,"img":62,"kind":"CHARA","level":3,"limitTurn":7,"mdf":12,"mdfMax":120,"mis":12,"misMax":120,"moveStep":4,"moveType":"TWIN","mst":15,"mstMax":150,"name":"マーメイド","range":6,"scope":2,"store":8,"str":15,"strMax":150,"x":6,"y":10},{"alive":true,"atk":[5,0,0,25,0,0],"attrList":[],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":22,"hitMax":220,"hp":20,"hpMax":20,"img":62,"kind":"CHARA","level":3,"limitTurn":7,"mdf":12,"mdfMax":120,"mis":12,"misMax":120,"moveStep":4,"moveType":"TWIN","mst":15,"mstMax":150,"name":"マーメイド","range":6,"scope":2,"store":8,"str":15,"strMax":150,"x":2,"y":14},{"alive":true,"atk":[5,0,0,25,0,0],"attrList":[],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":22,"hitMax":220,"hp":20,"hpMax":20,"img":62,"kind":"CHARA","level":3,"limitTurn":7,"mdf":12,"mdfMax":120,"mis":12,"misMax":120,"moveStep":4,"moveType":"TWIN","mst":15,"mstMax":150,"name":"マーメイド","range":6,"scope":2,"store":8,"str":15,"strMax":150,"x":8,"y":6},{"alive":true,"atk":[5,0,0,25,0,0],"attrList":[],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":20,"goalX":0,"goalY":0,"hit":22,"hitMax":220,"hp":20,"hpMax":20,"img":62,"kind":"CHARA","level":3,"limitTurn":7,"mdf":12,"mdfMax":120,"mis":12,"misMax":120,"moveStep":4,"moveType":"TWIN","mst":15,"mstMax":150,"name":"マーメイド","range":6,"scope":2,"store":8,"str":15,"strMax":150,"x":4,"y":6},{"alive":false,"atk":[26,0,0,38,0,0],"attrList":["ASK","THUNDER_200","NKILL","POWERUP"],"attrSet":null,"color":"RED","def":6,"defMax":60,"exp":50,"goalX":0,"goalY":0,"hit":18,"hitMax":180,"hp":0,"hpMax":27,"img":63,"kind":"CHARA","level":5,"limitTurn":12,"mdf":9,"mdfMax":90,"mis":12,"misMax":120,"moveStep":4,"moveType":"TWIN","mst":18,"mstMax":180,"name":"アムリタ","range":4,"scope":1,"store":0,"str":15,"strMax":150,"x":6,"y":5},{"alive":true,"atk":[3,0,0,31,0,0],"attrList":["THUNDER_200"],"attrSet":null,"color":"RED","def":9,"defMax":90,"exp":20,"goalX":0,"goalY":0,"hit":23,"hitMax":230,"hp":30,"hpMax":30,"img":61,"kind":"CHARA","level":4,"limitTurn":8,"mdf":6,"mdfMax":60,"mis":14,"misMax":140,"moveStep":5,"moveType":"SWIM","mst":10,"mstMax":100,"name":"一角フィッシュ","range":6,"scope":1,"store":8,"str":18,"strMax":180,"x":16,"y":1},{"alive":true,"atk":[3,0,0,31,0,0],"attrList":["THUNDER_200"],"attrSet":null,"color":"RED","def":9,"defMax":90,"exp":20,"goalX":0,"goalY":0,"hit":23,"hitMax":230,"hp":30,"hpMax":30,"img":61,"kind":"CHARA","level":4,"limitTurn":8,"mdf":6,"mdfMax":60,"mis":14,"misMax":140,"moveStep":5,"moveType":"SWIM","mst":10,"mstMax":100,"name":"一角フィッシュ","range":6,"scope":1,"store":8,"str":18,"strMax":180,"x":19,"y":1},{"alive":true,"atk":[20,65,0,0,0,0],"attrList":[],"attrSet":null,"color":"GREEN","def":0,"defMax":0,"exp":0,"goalX":0,"goalY":0,"hit":4,"hitMax":40,"hp":1,"hpMax":1,"img":52,"kind":"WEPON","level":4,"limitTurn":15,"mdf":0,"mdfMax":0,"mis":0,"misMax":0,"moveStep":0,"moveType":"NONE","mst":4,"mstMax":40,"name":"雷神の弓","range":0,"scope":0,"store":8,"str":3,"strMax":30,"x":18,"y":13},{"alive":true,"atk":[26,25,0,0,0,0],"attrList":["THUNDER_200"],"attrSet":null,"color":"GREEN","def":0,"defMax":0,"exp":0,"goalX":0,"goalY":0,"hit":7,"hitMax":70,"hp":1,"hpMax":1,"img":67,"kind":"WEPON","level":4,"limitTurn":8,"mdf":0,"mdfMax":0,"mis":0,"misMax":0,"moveStep":0,"moveType":"NONE","mst":4,"mstMax":40,"name":"人魚の槍","range":0,"scope":0,"store":8,"str":5,"strMax":50,"x":6,"y":9},{"alive":true,"atk":[5,124,0,0,0,0],"attrList":["ANTI_CHARM","MOVE_UP_1"],"attrSet":null,"color":"GREEN","def":0,"defMax":0,"exp":0,"goalX":6,"goalY":5,"hit":9,"hitMax":90,"hp":3,"hpMax":3,"img":158,"kind":"CLASS","level":5,"limitTurn":15,"mdf":3,"mdfMax":30,"mis":9,"misMax":90,"moveStep":0,"moveType":"NONE","mst":9,"mstMax":90,"name":"職：プリンセス","range":0,"scope":0,"store":8,"str":6,"strMax":60,"x":7,"y":5},{"alive":true,"atk":[6,37,0,0,0,0],"attrList":["THUNDER_50","MOVE_UP_1"],"attrSet":null,"color":"GREEN","def":0,"defMax":0,"exp":0,"goalX":19,"goalY":1,"hit":15,"hitMax":150,"hp":6,"hpMax":6,"img":159,"kind":"CLASS","level":6,"limitTurn":15,"mdf":6,"mdfMax":60,"mis":3,"misMax":30,"moveStep":0,"moveType":"NONE","mst":0,"mstMax":0,"name":"職：スナイパー","range":0,"scope":0,"store":8,"str":12,"strMax":120,"x":19,"y":2}]
@@ -4015,9 +4016,11 @@ class Bounce {
 }
 class Anime {
     sleep;
+    drawTile;
     shot = null;
-    constructor(sleep) {
+    constructor(sleep, drawTile) {
         this.sleep = sleep;
+        this.drawTile = drawTile;
     }
     close() { this.shot = null; }
     async play(type, n, from, to) {
@@ -4183,7 +4186,7 @@ class Anime {
                     g.rect(0, i * 4, 32, c);
                 }
                 g.clip();
-                (0, assets_1.sprite)(g, assets_1.IMG.back, tile, 0, 0);
+                this.drawTile(g, tile, p);
             });
             await this.sleep(100);
         }
@@ -4237,8 +4240,292 @@ class Anime {
 exports.Anime = Anime;
 
 },
-/* src/ui/cardtable.ts */
+/* src/ui/ground.ts */
 88:(module,exports,require)=>{"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.sceneryName = exports.groundOf = void 0;
+exports.drawTile = drawTile;
+const walk_1 = require(78);
+const assets_1 = require(1);
+const scenery_1 = require(89);
+const KINDS = {
+    草原: { colors: ['#e4f2d2', '#d0e2b9', '#b6d19c', '#f4fbeb'], marks: 'grass' },
+    森: { colors: ['#d8e9c9', '#c2d8af', '#a4c090', '#edf7e4'], marks: 'grass' },
+    秋の森: { colors: ['#f3ead2', '#e2d4b4', '#dfa06c', '#e6c468'], marks: 'leaf' },
+    砂浜: { colors: ['#fbf6e4', '#eee5cb', '#e2d6b4', '#fffef8'], marks: 'pebble' },
+    サンゴ礁: { colors: ['#fbf6e4', '#eee5cb', '#e2d6b4', '#fffef8'], marks: 'pebble' },
+    砂漠: { colors: ['#f9f2be', '#ebe1a0', '#ddcf7e', '#fffce0'], marks: 'ripple' },
+    雪原: { colors: ['#f3f8fd', '#d3e0ec', '#c2d4e6', '#ffffff'], marks: 'pebble' },
+    湿地: { colors: ['#e5e6d2', '#d2d2b9', '#b6bb9c', '#f4f4e9'], marks: 'grass' },
+    火山: { colors: ['#e7dcd6', '#d2c5be', '#baa9a0', '#f4efec'], marks: 'crack' },
+    石畳: { colors: ['#d6d5d0', '#b9b8b2', '#c2c1bb', '#e8e7e3'], marks: 'slab' },
+    雲: { colors: ['#f7fbff', '#d5e6f7', '#dcebfa', '#ffffff'], marks: 'puff' },
+};
+const STAGE_GROUND = [
+    '草原', '砂漠', '草原', '草原', '砂浜', '秋の森', '草原', '湿地', '湿地',
+    'サンゴ礁', '火山', '砂漠', '石畳', '石畳', '火山', '雪原', '湿地', '森',
+    'サンゴ礁', '石畳', '雪原', '砂漠', '雲', '湿地', '火山', '石畳', '火山',
+];
+const groundOf = (map) => STAGE_GROUND[map - 1] ?? '草原';
+exports.groundOf = groundOf;
+const TREES = {
+    砂浜: 'ヤシの木', サンゴ礁: 'サンゴ', 砂漠: 'サボテン', 湿地: '枯れ木', 火山: '焼けた木', 雲: '雲のかたまり',
+};
+const HILLS = {
+    草原: '草の丘', 森: '草の丘', 砂浜: '砂山', 湿地: '泥の丘', 火山: '岩山', 石畳: '石の山',
+};
+const WALLS = {
+    草原: '石積みの壁', 砂浜: '砂の壁', 砂漠: '砂の壁', 雪原: '氷の壁', 湿地: '苔むした壁', 火山: '溶岩の壁',
+};
+const SCENERY = { [walk_1.TILE.GREEN]: TREES, [walk_1.TILE.YELLOW]: HILLS, [walk_1.TILE.BLACK]: WALLS };
+const OWN_WALLS = { 25: 'ひび割れた壁' };
+const sceneryOf = (map, tile) => (tile === walk_1.TILE.BLACK ? OWN_WALLS[map] : undefined) ?? SCENERY[tile]?.[(0, exports.groundOf)(map)];
+const sceneryName = (map, tile) => sceneryOf(map, tile) ?? (tile === walk_1.TILE.GREEN ? ((0, exports.groundOf)(map) === '秋の森' ? '紅葉の木' : '針葉樹') : undefined);
+exports.sceneryName = sceneryName;
+const tuft = (x, y) => [[x, y, 1, 3], [x + 2, y - 1, 1, 4], [x + 4, y, 1, 3]];
+const MARKS = {
+    grass: [[...tuft(6, 9), ...tuft(20, 22)], [...tuft(22, 7), [9, 23, 2, 1, true], [8, 24, 4, 1, true]], [...tuft(11, 19), [23, 10, 2, 2, true]]],
+    leaf: [
+        [[7, 8, 3, 1], [8, 9, 2, 1], [22, 21, 2, 1, true], [23, 22, 2, 1, true]],
+        [[21, 8, 2, 1, true], [20, 9, 2, 1, true], [9, 22, 3, 1], [9, 23, 2, 1]],
+        [[13, 14, 2, 1], [12, 15, 3, 1], [24, 25, 2, 1, true], [6, 25, 2, 1], [7, 26, 2, 1]],
+    ],
+    pebble: [[[7, 8, 2, 1], [22, 20, 2, 1], [15, 26, 1, 1]], [[21, 8, 3, 1], [21, 7, 2, 1, true], [8, 21, 1, 1]], [[12, 13, 1, 1], [24, 25, 2, 1], [6, 25, 2, 1]]],
+    ripple: [[[5, 9, 6, 1], [11, 8, 5, 1], [16, 9, 4, 1]], [[13, 22, 5, 1], [18, 21, 6, 1], [24, 22, 3, 1]], [[7, 20, 5, 1], [12, 19, 5, 1], [20, 8, 6, 1]]],
+    crack: [[[7, 7, 3, 1], [10, 8, 1, 3], [11, 11, 4, 1], [15, 12, 1, 3]], [[20, 19, 1, 4], [21, 23, 4, 1], [18, 18, 2, 1]], [[8, 23, 2, 2], [22, 9, 3, 2], [22, 8, 2, 1, true]]],
+    slab: [[[1, 16, 30, 1], [16, 1, 1, 15], [1, 17, 30, 1, true]], [[1, 16, 30, 1], [10, 17, 1, 14], [1, 17, 9, 1, true]], [[21, 1, 1, 30], [22, 1, 1, 30, true]]],
+    puff: [[[6, 11, 10, 2], [9, 9, 5, 2]], [[16, 21, 11, 2], [19, 19, 5, 2]], [[5, 23, 7, 2], [20, 8, 7, 2]]],
+};
+function paintGround(kind) {
+    const { colors: [base, line, dark, light], marks } = KINDS[kind];
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 32 * 4;
+    c.height = 32;
+    for (let i = 0; i < 4; i++) {
+        g.fillStyle = line;
+        g.fillRect(i * 32, 0, 32, 32);
+        g.fillStyle = base;
+        g.fillRect(i * 32 + 1, 1, 30, 30);
+        for (const [x, y, w, h, bright] of i ? MARKS[marks][i - 1] : []) {
+            g.fillStyle = bright ? light : dark;
+            g.fillRect(i * 32 + x, y, w, h);
+        }
+    }
+    return c;
+}
+const REPAINT = {
+    [walk_1.TILE.POISON]: [[[189, 0, 189], [128, 98, 146]], [[255, 128, 255], [186, 160, 200]], [[55, 55, 55], [88, 64, 102]]],
+    [walk_1.TILE.OIL]: [[[19, 105, 168], [82, 76, 72]], [[26, 179, 217], [148, 150, 164]], [[55, 55, 55], [52, 47, 45]]],
+    [walk_1.TILE.FIRE]: [[[196, 0, 0], [196, 84, 46]], [[255, 128, 64], [250, 190, 98]], [[55, 55, 55], [130, 48, 32]]],
+};
+function cutTiles() {
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+    c.width = assets_1.IMG.back.width;
+    c.height = assets_1.IMG.back.height;
+    g.drawImage(assets_1.IMG.back, 0, 0);
+    for (const n of Object.values(walk_1.TILE)) {
+        const X = (n % 15) * 32, Y = Math.floor(n / 15) * 32, im = g.getImageData(X, Y, 32, 32), d = im.data;
+        const flat = [walk_1.TILE.AQUA, walk_1.TILE.BLUE, walk_1.TILE.ICE, walk_1.TILE.POISON, walk_1.TILE.OIL, walk_1.TILE.FIRE, walk_1.TILE.SKY].includes(n);
+        const at = (x, y) => (y * 32 + x) * 4;
+        const isEdge = (x, y) => x === 0 || y === 0 || x === 31 || y === 31;
+        const paint = REPAINT[n];
+        if (paint)
+            for (let i = 0; i < d.length; i += 4) {
+                const to = paint.find(([[r, gr, b]]) => d[i] === r && d[i + 1] === gr && d[i + 2] === b)?.[1];
+                if (to)
+                    d.set(to, i);
+            }
+        if (flat) {
+            if (n === walk_1.TILE.SKY)
+                continue;
+            const count = new Map();
+            for (let y = 1; y < 31; y++)
+                for (let x = 1; x < 31; x++) {
+                    const k = d.slice(at(x, y), at(x, y) + 3).join();
+                    count.set(k, (count.get(k) ?? 0) + 1);
+                }
+            const main = [...count].sort((a, b) => b[1] - a[1])[0][0].split(',').map((v) => Math.round(Number(v) * 0.86));
+            for (let y = 0; y < 32; y++)
+                for (let x = 0; x < 32; x++)
+                    if (isEdge(x, y))
+                        d.set(main, at(x, y));
+        }
+        else {
+            const todo = [];
+            for (let y = 0; y < 32; y++)
+                for (let x = 0; x < 32; x++)
+                    if (isEdge(x, y))
+                        d[at(x, y) + 3] = 0;
+            for (let i = 1; i < 31; i++)
+                todo.push([i, 1], [i, 30], [1, i], [30, i]);
+            for (let p = todo.pop(); p; p = todo.pop()) {
+                const [x, y] = p, i = at(x, y);
+                if (isEdge(x, y) || d[i + 3] === 0 || d[i] !== 255 || d[i + 1] !== 255 || d[i + 2] !== 255)
+                    continue;
+                d[i + 3] = 0;
+                todo.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+            }
+        }
+        g.putImageData(im, X, Y);
+    }
+    return c;
+}
+const AUTUMN = [
+    [[240, 112, 80], [184, 48, 40]], [[255, 168, 72], [212, 100, 28]], [[250, 212, 84], [208, 152, 32]],
+];
+function paintAutumn(from) {
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+    c.width = 32 * AUTUMN.length;
+    c.height = 32;
+    AUTUMN.forEach(([light, dark], n) => {
+        g.drawImage(from, walk_1.TILE.GREEN * 32, 0, 32, 32, n * 32, 0, 32, 32);
+        const im = g.getImageData(n * 32, 0, 32, 32), d = im.data;
+        for (let i = 0; i < d.length; i += 4) {
+            if (!d[i + 3])
+                continue;
+            const leaf = d[i + 1] > d[i], bright = leaf ? d[i + 1] > 200 : d[i] > 200;
+            d.set(leaf ? (bright ? light : dark) : bright ? [160, 112, 76] : [104, 64, 40], i);
+        }
+        g.putImageData(im, n * 32, 0);
+    });
+    return c;
+}
+let tiles = null, autumn = null;
+const grounds = new Map();
+function drawTile(g, map, tile, x, y, px = x * 32, py = y * 32) {
+    const kind = (0, exports.groundOf)(map);
+    let ground = grounds.get(kind);
+    if (!ground)
+        grounds.set(kind, (ground = paintGround(kind)));
+    tiles ??= cutTiles();
+    const h = ((x * 73856093) ^ (y * 19349663)) >>> 0, i = Math.max(0, ((h >>> 3) % 6) - 2);
+    g.drawImage(ground, i * 32, 0, 32, 32, px, py, 32, 32);
+    const scenery = sceneryOf(map, tile);
+    if (scenery)
+        g.drawImage((0, scenery_1.sceneryImage)(scenery), px, py);
+    else if (tile === walk_1.TILE.GREEN && kind === '秋の森')
+        g.drawImage((autumn ??= paintAutumn(tiles)), ((h >>> 9) % AUTUMN.length) * 32, 0, 32, 32, px, py, 32, 32);
+    else if (tile !== walk_1.TILE.WHITE)
+        (0, assets_1.sprite)(g, tiles, tile, px, py);
+}
+
+},
+/* src/ui/scenery.ts */
+89:(module,exports,require)=>{"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.sceneryImage = sceneryImage;
+const blocks_1 = require(90);
+const LEAF = ['rgb(0,255,128)', 'rgb(0,160,0)'], BARK = ['rgb(255,128,64)', 'rgb(160,0,0)'];
+const slant = (x, y, dx, dy, length) => Array.from({ length }, (_, i) => [x + dx * i, y + dy * i, 2, 3]);
+const layers = (top, widths) => widths.map((w, i) => [16 - w, top + i, w * 2, 1]);
+const disc = (x, y, r) => Array.from({ length: r * 2 }, (_, i) => {
+    const w = Math.round(Math.sqrt(r * r - (i + 0.5 - r) ** 2));
+    return [x - w, y - r + i, w * 2, 1];
+});
+const HILL = layers(8, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 13, 11, 9, 7, 5, 3, 1]);
+const DEAD = [
+    [14, 4, 4, 26], [12, 28, 7, 2],
+    ...slant(13, 19, -1, -1, 8), [6, 7, 2, 6],
+    ...slant(17, 14, 1, -1, 6), [22, 4, 2, 6],
+    ...slant(17, 21, 1, -1, 7), [24, 15, 4, 2],
+];
+const SHAPES = {
+    ヤシの木: [[BARK, [[14, 10, 4, 20]]], [LEAF, [
+                [12, 6, 8, 4],
+                [5, 5, 8, 3], [3, 7, 3, 3], [2, 9, 2, 5],
+                [19, 5, 8, 3], [26, 7, 3, 3], [28, 9, 2, 5],
+                ...slant(11, 8, -1, 1, 6), [11, 8, 3, 3], [6, 14, 2, 5],
+                ...slant(19, 8, 1, 1, 6), [18, 8, 3, 3], [24, 14, 2, 5],
+            ]]],
+    サンゴ: [[['rgb(255,160,168)', 'rgb(214,76,104)'], [
+                [14, 16, 4, 14], [11, 28, 10, 2],
+                ...slant(14, 14, -1, -1, 4), [11, 4, 3, 9], ...slant(16, 14, 1, -1, 4), [18, 2, 3, 11],
+                ...slant(12, 20, -1, -1, 6), ...slant(13, 20, -1, -1, 6), [6, 8, 3, 9], ...slant(6, 14, -1, -1, 3), [3, 9, 2, 5],
+                ...slant(17, 23, 1, -1, 7), ...slant(18, 23, 1, -1, 7), [23, 10, 3, 9], ...slant(25, 15, 1, -1, 3), [27, 8, 2, 6],
+            ]]],
+    雲のかたまり: [[['rgb(206,228,250)', 'rgb(158,194,232)'], [...disc(8, 20, 6), ...disc(15, 14, 8), ...disc(24, 19, 6), [6, 20, 20, 6]]]],
+    サボテン: [[LEAF, [[13, 4, 6, 26], [7, 19, 6, 3], [7, 12, 3, 8], [19, 14, 6, 3], [22, 7, 3, 8]]]],
+    枯れ木: [[['rgb(196,160,126)', 'rgb(122,90,66)'], DEAD]],
+    焼けた木: [[['rgb(124,110,104)', 'rgb(52,44,42)'], DEAD]],
+    草の丘: [[['rgb(184,220,64)', 'rgb(112,150,16)'], HILL]],
+    砂山: [[['rgb(244,220,152)', 'rgb(190,154,88)'], HILL]],
+    泥の丘: [[['rgb(172,152,96)', 'rgb(108,90,48)'], HILL]],
+    岩山: [[['rgb(184,146,128)', 'rgb(104,72,62)'], HILL]],
+    石の山: [[['rgb(206,196,172)', 'rgb(138,126,102)'], HILL]],
+};
+const made = new Map();
+function sceneryImage(kind) {
+    let c = made.get(kind);
+    if (c)
+        return c;
+    c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d');
+    if ((0, blocks_1.isBlock)(kind))
+        (0, blocks_1.paintBlock)(g, kind);
+    else
+        for (const [[light, dark], boxes] of SHAPES[kind])
+            for (const [x, y, w, h] of boxes) {
+                const left = Math.min(w, Math.max(0, 16 - x));
+                g.fillStyle = light;
+                g.fillRect(x, y, left, h);
+                g.fillStyle = dark;
+                g.fillRect(x + left, y, w - left, h);
+            }
+    made.set(kind, c);
+    return c;
+}
+
+},
+/* src/ui/blocks.ts */
+90:(module,exports,require)=>{"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.isBlock = void 0;
+exports.paintBlock = paintBlock;
+const CRACK = { 0: [3, 1], 1: [3, 1], 2: [3, 2], 3: [4, 1], 4: [4, 3], 5: [6, 1], 6: [6, 1], 7: [6, 4], 8: [9, 1], 9: [9, 1], 10: [9, 3], 11: [11, 1], 12: [11, 1], 13: [11, 1], 14: [11, 1] };
+const MOSS = [3, 4, 4, 2, 2, 3, 5, 6, 4, 2, 3, 3, 5, 4, 2];
+const BLOCKS = {
+    石積みの壁: {
+        faces: ['rgb(184,184,184)', 'rgb(202,202,202)', 'rgb(138,138,138)'], marks: ['', 'rgb(168,168,168)', 'rgb(110,110,110)'],
+        at: (u, v) => v === 5 || v === 10 || (v < 5 ? u === 8 : v < 10 ? u === 4 || u === 11 : u === 6),
+    },
+    砂の壁: {
+        faces: ['rgb(232,204,136)', 'rgb(248,226,166)', 'rgb(184,146,80)'], marks: ['', 'rgb(222,190,120)', 'rgb(154,118,58)'],
+        at: (u, v) => v === 7 || u === (v < 7 ? 5 : 10),
+    },
+    氷の壁: {
+        faces: ['rgb(208,240,255)', 'rgb(96,172,236)', 'rgb(32,84,164)'], marks: ['', 'rgb(200,232,255)', 'rgb(96,152,220)'],
+        at: (u, v) => u + v === 9 || u + v === 10 || u + v === 13,
+    },
+    溶岩の壁: { faces: ['rgb(104,68,64)', 'rgb(128,88,80)', 'rgb(64,36,36)'] },
+    ひび割れた壁: {
+        faces: ['rgb(104,68,64)', 'rgb(128,88,80)', 'rgb(64,36,36)'], marks: ['', 'rgb(255,144,48)', 'rgb(232,88,24)'],
+        at: (u, v, side) => { const c = CRACK[v], x = side === 1 ? u : 14 - u; return !!c && x >= c[0] && x < c[0] + c[1]; },
+    },
+    苔むした壁: {
+        faces: ['rgb(120,168,72)', 'rgb(152,152,136)', 'rgb(84,84,72)'], marks: ['', 'rgb(144,192,88)', 'rgb(80,120,44)'],
+        at: (u, v) => v < MOSS[u],
+    },
+};
+const isBlock = (kind) => kind in BLOCKS;
+exports.isBlock = isBlock;
+function paintBlock(g, kind) {
+    const { faces, marks = faces, at } = BLOCKS[kind];
+    for (let x = 1; x <= 30; x++) {
+        const side = x <= 15 ? 1 : 2, u = side === 1 ? x - 1 : x - 16, depth = side === 1 ? u : 14 - u;
+        const top = 8 - (depth >> 1), front = 9 + (depth >> 1);
+        g.fillStyle = faces[0];
+        g.fillRect(x, top, 1, front - top);
+        for (let v = 0; v < 15; v++) {
+            g.fillStyle = (at?.(u, v, side) ? marks : faces)[side];
+            g.fillRect(x, front + v, 1, 1);
+        }
+    }
+}
+
+},
+/* src/ui/cardtable.ts */
+91:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CardTable = exports.TABLE = void 0;
 const types_1 = require(72);
@@ -4447,7 +4734,7 @@ exports.CardTable = CardTable;
 
 },
 /* src/ui/panels.ts */
-89:(module,exports,require)=>{"use strict";
+92:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HelpPanel = exports.MessagePanel = exports.LargePanel = exports.TagPanel = exports.HPPanel = exports.StatusPanel = exports.Panel = void 0;
 const equip_1 = require(75);
@@ -4456,6 +4743,7 @@ const context_1 = require(73);
 const texts_1 = require(79);
 const walk_1 = require(78);
 const assets_1 = require(1);
+const ground_1 = require(88);
 const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif';
 const BG = { BLUE: 'rgba(0,0,150,.8)', RED: 'rgba(150,0,0,.8)', GREEN: 'rgba(0,100,0,.86)' };
 const SOLID = { BLUE: 'rgb(0,0,150)', RED: 'rgb(150,0,0)', GREEN: 'rgb(0,100,0)' };
@@ -4767,7 +5055,7 @@ class StatusPanel extends StatusBase {
             g.fillText(list[0], 50, 32);
             list.slice(1).forEach((s, i) => this.line(g, s, 0, i));
         };
-        (0, assets_1.sprite)(g, assets_1.IMG.back, tile === walk_1.TILE.WHITE ? walk_1.TILE.CRYSTAL_BLUE : tile, 10, 10);
+        (0, ground_1.drawTile)(g, this.info.map, tile === walk_1.TILE.WHITE ? walk_1.TILE.CRYSTAL_BLUE : tile, 0, 0, 10, 10);
         if (tile === walk_1.TILE.WHITE) {
             const { treasure: t, material: m } = this.info;
             lines(['戦況データ', `ターン数　${turn} / ${t?.limitAt(null) ?? 0}`, `倒した数　${m?.count ?? 0}`, `宝箱の数　${t?.countText() ?? ''}`,
@@ -4791,8 +5079,10 @@ class StatusPanel extends StatusBase {
             else
                 lines(['召喚パネル', `時間制限　${turn} / ${n}`, '', '制限ターンを過ぎると', '敵が召喚されます。']);
         }
-        else
-            lines(texts_1.PLACE[tile] ?? ['']);
+        else {
+            const [name, ...rest] = texts_1.PLACE[tile] ?? [''];
+            lines([(0, ground_1.sceneryName)(this.info.map, tile) ?? name, ...rest]);
+        }
     }
 }
 exports.StatusPanel = StatusPanel;
@@ -4979,7 +5269,7 @@ exports.HelpPanel = HelpPanel;
 
 },
 /* src/ui/modes.ts */
-90:(module,exports,require)=>{"use strict";
+93:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SkillMode = exports.skillTabAt = exports.TAB_COLS = exports.SKILL_TABS = exports.StageMode = exports.CampMode = exports.AwakenMode = exports.BerserkMode = exports.ChangeMode = exports.EndMode = exports.CardMode = exports.TalkMode = exports.FightMode = exports.WalkMode = exports.TurnEndMode = exports.BasicMode = exports.SetupMode = exports.WaitMode = exports.TitleMode = exports.Mode = void 0;
 const equip_1 = require(75);
@@ -4988,7 +5278,7 @@ const context_1 = require(73);
 const fight_1 = require(81);
 const walk_1 = require(78);
 const texts_1 = require(79);
-const tutorial_1 = require(91);
+const tutorial_1 = require(94);
 const camp_1 = require(84);
 const card_1 = require(86);
 class Mode {
@@ -5601,7 +5891,7 @@ exports.SkillMode = SkillMode;
 
 },
 /* src/core/tutorial.ts */
-91:(module,exports,require)=>{"use strict";
+94:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.tutorial = tutorial;
 const texts_1 = require(79);
@@ -5626,7 +5916,7 @@ function tutorial(ba, bb, skill) {
 
 },
 /* src/ui/dialogs.ts */
-92:(module,exports,require)=>{"use strict";
+95:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.dialogOpen = void 0;
 exports.closeDialog = closeDialog;
@@ -5634,7 +5924,7 @@ exports.titleDialog = titleDialog;
 exports.menuDialog = menuDialog;
 exports.resultDialog = resultDialog;
 const save_1 = require(85);
-const storage_1 = require(93);
+const storage_1 = require(96);
 const $ = (id) => document.getElementById(id);
 const box = $('dialog');
 function el(tag, props = {}, ...children) {
@@ -5767,7 +6057,7 @@ function resultDialog(game, r) {
 
 },
 /* src/ui/storage.ts */
-93:(module,exports,require)=>{"use strict";
+96:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SLOTS = void 0;
 exports.writeSlot = writeSlot;
@@ -5805,21 +6095,25 @@ function readSlot(n) {
 
 },
 /* src/ui/stageselect.ts */
-94:(module,exports,require)=>{"use strict";
+97:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.showStages = showStages;
 const save_1 = require(85);
 const assets_1 = require(1);
+const ground_1 = require(88);
 function thumbnail(game, map) {
-    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const full = document.createElement('canvas'), g = full.getContext('2d');
+    full.width = 640;
+    full.height = 480;
+    const { rows, units } = game.preview(map);
+    rows.forEach((row, y) => row.forEach((tile, x) => (0, ground_1.drawTile)(g, map, tile, x, y)));
+    for (const u of units)
+        (0, assets_1.sprite)(g, assets_1.IMG.chara, u.img, u.x * 32, u.y * 32, 1);
+    const c = document.createElement('canvas'), small = c.getContext('2d');
     c.width = 320;
     c.height = 240;
-    g.scale(0.5, 0.5);
-    g.imageSmoothingQuality = 'high';
-    const { rows, units } = game.preview(map);
-    rows.forEach((row, y) => row.forEach((tile, x) => (0, assets_1.sprite)(g, assets_1.IMG.back, tile, x * 32, y * 32)));
-    for (const u of units)
-        (0, assets_1.sprite)(g, assets_1.IMG.chara, u.img, u.x * 32, u.y * 32);
+    small.imageSmoothingQuality = 'high';
+    small.drawImage(full, 0, 0, 320, 240);
     return c;
 }
 function showStages(game, box) {
@@ -5846,13 +6140,14 @@ function showStages(game, box) {
 
 },
 /* src/ui/view.ts */
-95:(module,exports,require)=>{"use strict";
+98:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.View = void 0;
 const types_1 = require(72);
 const context_1 = require(73);
 const assets_1 = require(1);
-const modes_1 = require(90);
+const ground_1 = require(88);
+const modes_1 = require(93);
 const canvas = (w, h) => {
     const c = document.createElement('canvas');
     c.width = w;
@@ -6115,21 +6410,24 @@ class View {
             g.drawImage(assets_1.IMG.title, 0, 0);
             return;
         }
-        const lifted = this.game.mode.lifted?.ghost;
+        const lifted = this.game.mode.lifted?.ghost, battle = this.game.scene === 'battle';
         for (let x = 0; x < V.w; x++)
             for (let y = 0; y < V.h; y++) {
                 const X = x * 32, Y = y * 32, v = (p) => V.get(p, 0, x, y);
-                (0, assets_1.sprite)(g, assets_1.IMG.back, v(0), X, Y);
+                if (battle)
+                    (0, ground_1.drawTile)(g, this.game.map, v(0), x, y);
+                else
+                    (0, assets_1.sprite)(g, assets_1.IMG.back, v(0), X, Y);
                 if (v(1))
                     (0, assets_1.sprite)(g, assets_1.IMG.waku, 15 + v(1), X, Y);
                 if (v(2) && !(lifted?.x === x && lifted.y === y))
-                    (0, assets_1.sprite)(g, assets_1.IMG.chara, v(2), X, Y);
+                    (0, assets_1.sprite)(g, assets_1.IMG.chara, v(2), X, Y, battle ? 1 : 0);
                 if (v(3))
                     (0, assets_1.sprite)(g, assets_1.IMG.waku, v(3), X, Y);
                 if (v(4))
                     (0, assets_1.sprite)(g, assets_1.IMG.waku, 30 + v(4), X, Y);
                 if (v(5))
-                    (0, assets_1.sprite)(g, assets_1.IMG.status, v(5), X, Y);
+                    (0, assets_1.sprite)(g, assets_1.IMG.status, v(5), X, Y, battle ? 1 : 0);
             }
         const { cards, busy, cursor } = this.game;
         cards?.draw(g, busy ? null : cursor);

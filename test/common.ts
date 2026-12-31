@@ -20,7 +20,8 @@ ctx.wideWave = false;
 /** 原作は同じ武器系統の中でしか転職できない */
 ctx.freeJob = false;
 export const slots = parse(campMap).map((r, y) => ([1, 4, 7, 10].includes(y) ? r.map((n, x) => (x === 6 || x === 13 ? 0 : n)) : r));
-export const rows = (n: number): number[][] => parse(STAGES[n - 1].map);
+/** ステージ J の壁は木（サンゴ）に変えてある。比較のために元へ戻す */
+export const rows = (n: number): number[][] => parse(STAGES[n - 1].map).map((r) => (n === 10 ? r.map((t) => (t === 2 ? 5 : t)) : r));
 /** 盾の数字と、ドラゴンキラーの技の場所は原作から変えてある。比較のために元へ戻す */
 const ORIGINAL: Record<string, Record<string, unknown>> = {
   ラージシールド: { mis: 2, misMax: 20 },

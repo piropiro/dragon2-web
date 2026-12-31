@@ -34,7 +34,8 @@ class Bounce {
 /** 戦闘アニメーション（AnimePanel.java と anime/listener）。表示と同時にユニット層も書き換える */
 export class Anime {
   shot: Shot | null = null;
-  constructor(private sleep: Sleep) {}
+  /** drawTile は、戦場のマスの地形を (0, 0) に描く */
+  constructor(private sleep: Sleep, private drawTile: (g: G, tile: number, p: Point) => void) {}
   close(): void { this.shot = null; }
 
   async play(type: number, n: number, from: Point, to: Point): Promise<void> {
@@ -161,7 +162,7 @@ export class Anime {
         g.beginPath();
         for (let i = 0; i < 8; i++) { g.rect(i * 4, 0, c, 32); g.rect(0, i * 4, 32, c); }
         g.clip();
-        sprite(g, IMG.back, tile, 0, 0);
+        this.drawTile(g, tile, p);
       });
       await this.sleep(100);
     }

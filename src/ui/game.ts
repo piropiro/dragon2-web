@@ -18,6 +18,7 @@ import { Camp, CampView } from '../core/camp';
 import { FINAL_MAP, Progress, SaveData, makeSave, restore, stageName } from '../core/save';
 import { talkTargets } from '../core/card';
 import { Anime } from './anime';
+import { drawTile } from './ground';
 import { CardTable, TABLE } from './cardtable';
 import { HPPanel, HelpPanel, LargePanel, MessagePanel, StatusPanel, TagPanel } from './panels';
 import { BasicMode, CampMode, CardMode, EndMode, FightMode, Mode, SetupMode, SkillMode, StageMode, TalkMode, TitleMode, WaitMode, WalkMode } from './modes';
@@ -87,7 +88,7 @@ export class Game implements UnitWorks, CampView {
   readonly large = new LargePanel(() => this.redraw());
   readonly message$ = new MessagePanel();
   readonly help = new HelpPanel();
-  readonly anime = new Anime((ms) => this.sleep(ms));
+  readonly anime = new Anime((ms) => this.sleep(ms), (g, tile, p) => drawTile(g, this.map, tile, p.x, p.y, 0, 0));
 
   constructor(private readonly redraw: () => void, readonly hooks: Hooks) {
     ctx.uw = this;

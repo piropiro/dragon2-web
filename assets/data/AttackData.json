@@ -2686,5 +2686,24 @@
 		"labelColor": "SKY",
 		"name": "誘導弾",
 		"targetType": "LONG_2"
+	},
+	{
+		"animeId": "none",
+		"animeN1": 20,
+		"animeType": "SOME_ARROW",
+		"attackN1": 8,
+		"damageType": "MAGIC",
+		"effect": [
+			"HICHU",
+			"DAMAGE_150"
+		],
+		"energyCost": 2,
+		"energyType": "MST",
+		"id": "none",
+		"image": "waza_breath.png",
+		"label": "竜息",
+		"labelColor": "YELLOW",
+		"name": "ドラゴンブレス",
+		"targetType": "BREATH"
 	}
 ]

@@ -408,7 +408,8 @@
 		"alive": false,
 		"atk": [0, 0, 0, 0, 0, 0],
 		"attrList": [
-			"UNDEAD_KILLER"
+			"UNDEAD_KILLER",
+			"NKILL"
 		],
 		"attrSet": null,
 		"color": "GREEN",

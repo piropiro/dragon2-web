@@ -59,6 +59,9 @@ export function fixDragonKiller(bodies: Body[]): void {
   for (const b of bodies) if (b.kind === 'WEPON' && b.atk[1] === 0 && b.atk[3] !== 0) { b.atk[1] = b.atk[3]; b.atk[3] = 0; }
 }
 
+/** 原作の技の数。ドールの材料から技を決める計算に使う。技を増やしても、同じ材料から同じ技が出るように固定する */
+const DOLL_SKILLS = 135;
+
 /** 装備・経験値・レベルアップ（Equip.java） */
 export class Equip {
   constructor(readonly bodies: Body[]) {}
@@ -121,7 +124,7 @@ export class Equip {
     const mats = [8, 9, 10, 11].map((i) => this.slot(b, i));
     if (mats.some((m) => !m)) return;
     const n = mats.map((m) => (m!.img % 3) + idiv(m!.img, 75) * 3);
-    b.atk[1] = (n[0] + n[1] * 3 + n[2] * 9 + n[3] * 27) % ctx.attacks.length;
+    b.atk[1] = (n[0] + n[1] * 3 + n[2] * 9 + n[3] * 27) % DOLL_SKILLS;
   }
 
   /** 装備と熟練度から使える技を決める。新しく覚えた枠を返す */

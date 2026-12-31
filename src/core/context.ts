@@ -49,6 +49,8 @@ export const ctx = {
   sleeping: 'SLEEP' as Attr,
   /** マテリアルを小物と別の枠に装備する。原作は同じ枠なので、原作との比較テストでだけ false にする */
   materialSlot: true,
+  /** 魔法半減が効く。原作は名前が出るだけなので、原作との比較テストでだけ false にする */
+  magicHalf: true,
 };
 
 export const isSleeping = (b: Body): boolean => b.isType(ctx.sleeping);

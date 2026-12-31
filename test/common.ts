@@ -12,14 +12,17 @@ export { attackData };
 const parse = (t: string): number[][] => t.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
 /** 原作にはマテリアルの枠がない。比較のために元の形へ戻す */
 ctx.materialSlot = false;
+/** 原作の魔法半減は名前だけで効かない */
+ctx.magicHalf = false;
 export const slots = parse(campMap).map((r, y) => ([1, 4, 7, 10].includes(y) ? r.map((n, x) => (x === 6 || x === 13 ? 0 : n)) : r));
 export const rows = (n: number): number[][] => parse(STAGES[n - 1].map);
-/** 大小の盾は回避を原作と入れ替えてある。比較のために元の数字へ戻す */
-const SHIELD_MIS: Record<string, number> = { ラージシールド: 2, ミニシールド: 1 };
-const original = (d: Record<string, unknown>): Record<string, unknown> => {
-  const mis = SHIELD_MIS[d.name as string];
-  return mis ? { ...d, mis, misMax: mis * 10 } : d;
+/** 盾の数字は原作から変えてある。比較のために元へ戻す */
+const ORIGINAL: Record<string, Record<string, unknown>> = {
+  ラージシールド: { mis: 2, misMax: 20 },
+  ミニシールド: { hit: 0, hitMax: 0, mis: 1, misMax: 10 },
+  マジックガード: { attrList: [], hit: 2, hitMax: 20, mis: 2, misMax: 20 },
 };
+const original = (d: Record<string, unknown>): Record<string, unknown> => ({ ...d, ...ORIGINAL[d.name as string] });
 /** 'init' または 'E01' など */
 export const bodies = (f: string): Body[] => (f === 'init' ? init as Record<string, unknown>[] : STAGES[Number(f.slice(1)) - 1].enemies).map(original).map(Body.from);
 

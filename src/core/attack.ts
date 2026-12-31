@@ -208,6 +208,8 @@ export class Attack {
     half(e('FIRE') && land === LAND.SEA);
     half(e('FIRE') && land === LAND.ICE);
     half(weaponGroup(this.data.attackN1) === 1 && t('SWORD_50'));
+    // 回復の技は減らさない（死霊には回復がダメージになるので減らす）
+    half(ctx.magicHalf && this.data.damageType.startsWith('MAGIC') && t('MAGIC_50') && (!e('REGENE') || t('UNDEAD')));
     // 水中の相手には、水中用・電撃以外の攻撃は半減
     if ((b.moveType === 'SWIM' || b.moveType === 'TWIN') && (land === LAND.SEA || land === LAND.POOL)
       && !e('MIZU_100') && !e('THUNDER')) {

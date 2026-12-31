@@ -300,7 +300,9 @@
 	{
 		"alive": true,
 		"atk": [0, 0, 0, 0, 0, 0],
-		"attrList": [],
+		"attrList": [
+			"ANTI_CHARM"
+		],
 		"attrSet": null,
 		"color": "GREEN",
 		"def": 0,
@@ -308,8 +310,8 @@
 		"exp": 0,
 		"goalX": 0,
 		"goalY": 0,
-		"hit": 2,
-		"hitMax": 20,
+		"hit": 1,
+		"hitMax": 10,
 		"hp": 1,
 		"hpMax": 1,
 		"img": 43,
@@ -318,8 +320,8 @@
 		"limitTurn": 12,
 		"mdf": 4,
 		"mdfMax": 40,
-		"mis": 2,
-		"misMax": 20,
+		"mis": 1,
+		"misMax": 10,
 		"moveStep": 0,
 		"moveType": "NONE",
 		"mst": 1,

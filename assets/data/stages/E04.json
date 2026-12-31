@@ -376,11 +376,13 @@
 	{
 		"alive": false,
 		"atk": [68, 0, 0, 0, 0, 0],
-		"attrList": [],
+		"attrList": [
+			"ANTI_POISON"
+		],
 		"attrSet": null,
 		"color": "GREEN",
-		"def": 2,
-		"defMax": 20,
+		"def": 0,
+		"defMax": 0,
 		"exp": 0,
 		"goalX": 0,
 		"goalY": 0,
@@ -392,8 +394,8 @@
 		"kind": "ITEM",
 		"level": 4,
 		"limitTurn": 12,
-		"mdf": 2,
-		"mdfMax": 20,
+		"mdf": 0,
+		"mdfMax": 0,
 		"mis": 0,
 		"misMax": 0,
 		"moveStep": 0,

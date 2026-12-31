@@ -194,7 +194,7 @@
 		"attackN1": 7,
 		"damageType": "MAGIC",
 		"effect": [
-			"HICHU"
+			"HIT_4"
 		],
 		"energyCost": 1,
 		"energyType": "MST",
@@ -330,7 +330,7 @@
 		"attackN1": 8,
 		"damageType": "MAGIC",
 		"effect": [
-			"HICHU",
+			"HIT_4",
 			"FIRE"
 		],
 		"energyCost": 1,
@@ -589,7 +589,7 @@
 		"damageType": "MAGIC",
 		"effect": [
 			"FIRE",
-			"HICHU"
+			"HIT_4"
 		],
 		"energyCost": 1,
 		"energyType": "MST",
@@ -905,7 +905,7 @@
 		"attackN1": 7,
 		"damageType": "MAGIC",
 		"effect": [
-			"HICHU",
+			"HIT_4",
 			"MIZU_100",
 			"UNDEAD_200"
 		],
@@ -1027,7 +1027,7 @@
 		"attackN1": 7,
 		"damageType": "MAGIC",
 		"effect": [
-			"HICHU",
+			"HIT_4",
 			"DAMAGE_150",
 			"ICE"
 		],
@@ -1649,7 +1649,7 @@
 		"damageType": "MAGIC",
 		"effect": [
 			"ICE",
-			"HICHU"
+			"HIT_4"
 		],
 		"energyCost": 1,
 		"energyType": "MST",
@@ -1994,7 +1994,7 @@
 		"damageType": "MAGIC",
 		"effect": [
 			"FIRE",
-			"HICHU"
+			"HIT_4"
 		],
 		"energyCost": 4,
 		"energyType": "MST",
@@ -2353,7 +2353,7 @@
 		"damageType": "MAGIC",
 		"effect": [
 			"POISON",
-			"HICHU"
+			"HIT_4"
 		],
 		"energyCost": 4,
 		"energyType": "MST",
@@ -2432,7 +2432,7 @@
 		"attackN1": 8,
 		"damageType": "MAGIC",
 		"effect": [
-			"HICHU",
+			"HIT_4",
 			"ICE"
 		],
 		"energyCost": 1,
@@ -2694,7 +2694,7 @@
 		"attackN1": 8,
 		"damageType": "MAGIC",
 		"effect": [
-			"HICHU",
+			"HIT_4",
 			"DAMAGE_150"
 		],
 		"energyCost": 2,

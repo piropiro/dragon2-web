@@ -10,7 +10,10 @@ import golden from './fixtures/golden.json';
 
 /** 威力・命中・消費を原作から変えた技。比較のために元へ戻す */
 const ORIGINAL_EFFECT: Record<string, [string, string]> = { 金の斧: ['DAMAGE_300', 'DAMAGE_200'], ギガスラッシュ: ['DAMAGE_200', 'MISS_4'] };
+/** 必中から命中+4に変えた、動いても撃てる範囲魔法 */
+export const AIMED = ['大魔法', 'アイスブレード', 'クリムゾンフレア', 'シャイニング', 'ポイズンストーム', 'ファイヤーリング', 'アイスリング', 'ファイヤーブレス', 'アイスブレス', 'ドラゴンブレス'];
 export const attackData = attacks.map((a) => {
+  if (AIMED.includes(a.name)) return { ...a, effect: a.effect.map((e) => (e === 'HIT_4' ? 'HICHU' : e)) };
   const c = ORIGINAL_EFFECT[a.name];
   return c ? { ...a, energyCost: 2, effect: a.effect.map((e) => (e === c[0] ? c[1] : e)) } : a;
 });

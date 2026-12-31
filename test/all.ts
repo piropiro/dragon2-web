@@ -8,6 +8,7 @@ import './job';
 import './growth';
 import './own';
 import './join';
+import './aim';
 import './card';
 import './camp';
 import './battle';

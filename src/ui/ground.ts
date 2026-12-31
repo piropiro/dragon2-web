@@ -88,13 +88,31 @@ const REPAINT: Partial<Record<number, [RGB, RGB][]>> = {
   [TILE.FIRE]: [[[196, 0, 0], [196, 84, 46]], [[255, 128, 64], [250, 190, 98]], [[55, 55, 55], [130, 48, 32]]],
 };
 
-/** 地形の絵から、物の周りの白い地面とマスの線を抜く。水や沼など全面の絵は、線だけをその色になじませる */
-function cutTiles(): HTMLCanvasElement {
+/** back.gif で使っている色のすべて。back.gif を描き変えたら、ここも直す */
+const BACK_COLORS = new Set([
+  0xffffff, 0xcadbff, 0xc0c0c0, 0x808080, 0x5f5f5f, 0x373737, 0x77bbff, 0x4000ff, 0x0080ff, 0x0000c4, 0x1369a8, 0x1ab3d9,
+  0x00ff80, 0x00a000, 0xe1d817, 0x808000, 0xff8040, 0xc40000, 0xa00000, 0xff7575, 0xffe6e6, 0xbd00bd, 0xff00ff, 0xff80ff,
+]);
+/** 読み取った色が、back.gif の色と過不足なく同じか。指紋対策で、本物と違う色を返すブラウザがある */
+function isIntact(d: Uint8ClampedArray): boolean {
+  const found = new Set<number>();
+  for (let i = 0; i < d.length; i += 4) {
+    const color = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+    if (d[i + 3] !== 255 || !BACK_COLORS.has(color)) return false;
+    found.add(color);
+  }
+  return found.size === BACK_COLORS.size;
+}
+
+/** 地形の絵から、物の周りの白い地面とマスの線を抜く。水や沼など全面の絵は、線だけをその色になじませる。色を正しく読み取れなければ null */
+function cutTiles(): ImageData | null {
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
   c.width = IMG.back.width; c.height = IMG.back.height;
   g.drawImage(IMG.back, 0, 0);
+  const all = g.getImageData(0, 0, c.width, c.height);
+  if (!isIntact(all.data)) return null;
   for (const n of Object.values(TILE)) {
-    const X = (n % 15) * 32, Y = Math.floor(n / 15) * 32, im = g.getImageData(X, Y, 32, 32), d = im.data;
+    const im = cell(all, n), d = im.data;
     const flat = ([TILE.AQUA, TILE.BLUE, TILE.ICE, TILE.POISON, TILE.OIL, TILE.FIRE, TILE.SKY] as number[]).includes(n);
     const at = (x: number, y: number): number => (y * 32 + x) * 4;
     const isEdge = (x: number, y: number): boolean => x === 0 || y === 0 || x === 31 || y === 31;
@@ -122,8 +140,22 @@ function cutTiles(): HTMLCanvasElement {
         todo.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
       }
     }
-    g.putImageData(im, X, Y);
+    for (let y = 0; y < 32; y++) all.data.set(d.subarray(y * 128, y * 128 + 128), offset(all, n, y));
   }
+  return all;
+}
+/** n 番目のマスの y 行目が始まる位置 */
+const offset = (im: ImageData, n: number, y: number): number => ((Math.floor(n / 15) * 32 + y) * im.width + (n % 15) * 32) * 4;
+/** n 番目のマスの写し */
+function cell(from: ImageData, n: number): ImageData {
+  const im = new ImageData(32, 32);
+  for (let y = 0; y < 32; y++) im.data.set(from.data.subarray(offset(from, n, y), offset(from, n, y) + 128), y * 128);
+  return im;
+}
+function toCanvas(im: ImageData): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = im.width; c.height = im.height;
+  c.getContext('2d')!.putImageData(im, 0, 0);
   return c;
 }
 
@@ -132,12 +164,11 @@ const AUTUMN: [RGB, RGB][] = [
   [[240, 112, 80], [184, 48, 40]], [[255, 168, 72], [212, 100, 28]], [[250, 212, 84], [208, 152, 32]],
 ];
 /** 元の針葉樹を、紅葉の色に塗り替えて横に並べた絵 */
-function paintAutumn(from: HTMLCanvasElement): HTMLCanvasElement {
-  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
+function paintAutumn(from: ImageData): HTMLCanvasElement {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!;
   c.width = 32 * AUTUMN.length; c.height = 32;
   AUTUMN.forEach(([light, dark], n) => {
-    g.drawImage(from, TILE.GREEN * 32, 0, 32, 32, n * 32, 0, 32, 32);
-    const im = g.getImageData(n * 32, 0, 32, 32), d = im.data;
+    const im = cell(from, TILE.GREEN), d = im.data;
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
       const leaf = d[i + 1] > d[i], bright = leaf ? d[i + 1] > 200 : d[i] > 200;
@@ -148,7 +179,12 @@ function paintAutumn(from: HTMLCanvasElement): HTMLCanvasElement {
   return c;
 }
 
-let tiles: HTMLCanvasElement | null = null, autumn: HTMLCanvasElement | null = null;
+/** 地形の絵。色を正しく読み取れないブラウザでは、元の絵をそのまま使い、紅葉はなし */
+let tiles: { image: CanvasImageSource; autumn: HTMLCanvasElement | null } | null = null;
+function makeTiles(): NonNullable<typeof tiles> {
+  const cut = cutTiles();
+  return cut ? { image: toCanvas(cut), autumn: paintAutumn(cut) } : { image: IMG.back, autumn: null };
+}
 const grounds = new Map<GroundKind, HTMLCanvasElement>();
 
 /** 戦場の1マス。ステージの地面の上に、地形の絵を重ねる。(x, y) はマスの番号 */
@@ -156,12 +192,12 @@ export function drawTile(g: G, map: number, tile: number, x: number, y: number, 
   const kind = groundOf(map);
   let ground = grounds.get(kind);
   if (!ground) grounds.set(kind, (ground = paintGround(kind)));
-  tiles ??= cutTiles();
+  tiles ??= makeTiles();
   // 同じ場所にはいつも同じ模様が出る
   const h = ((x * 73856093) ^ (y * 19349663)) >>> 0, i = Math.max(0, ((h >>> 3) % 6) - 2);
   g.drawImage(ground, i * 32, 0, 32, 32, px, py, 32, 32);
   const scenery = sceneryOf(map, tile);
   if (scenery) g.drawImage(sceneryImage(scenery), px, py);
-  else if (tile === TILE.GREEN && kind === '秋の森') g.drawImage((autumn ??= paintAutumn(tiles)), ((h >>> 9) % AUTUMN.length) * 32, 0, 32, 32, px, py, 32, 32);
-  else if (tile !== TILE.WHITE) sprite(g, tiles, tile, px, py);
+  else if (tile === TILE.GREEN && kind === '秋の森' && tiles.autumn) g.drawImage(tiles.autumn, ((h >>> 9) % AUTUMN.length) * 32, 0, 32, 32, px, py, 32, 32);
+  else if (tile !== TILE.WHITE) sprite(g, tiles.image, tile, px, py);
 }

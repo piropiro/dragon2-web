@@ -386,7 +386,7 @@
 	},
 	{
 		"alive": false,
-		"atk": [19, 0, 0, 63, 0, 0],
+		"atk": [19, 0, 0, 121, 0, 0],
 		"attrList": [
 			"TALKABLE",
 			"UNDEAD",

@@ -51,6 +51,19 @@ export function keepOwnSkills(bodies: Body[], sources: Body[]): void {
     b.atk = [b.atk[0], b.atk[1], b.atk[2], job[0] ?? 0, job[1] ?? 0, b.atk[5], b.atk[6] ?? 0, own[0] ?? 0, own[1] ?? 0];
   }
 }
+const AIR_SLASH = 121, GIGA_SLASH = 63, DREAM_ARROW = 136, CRIMSON_THRUST = 137;
+/** 前に仲間にしたソードマスターの「ギガスラッシュ」を「空裂斬」にそろえる。keepOwnSkills より先に呼ぶ */
+export function fixSwordMaster(bodies: Body[]): void {
+  for (const b of bodies) if (b.kind === 'CHARA' && b.name === 'ソードマスター') b.atk = b.atk.map((n) => (n === GIGA_SLASH ? AIR_SLASH : n));
+}
+/** 敵のときは使わず、仲間になると覚える固有技。keepOwnSkills の後に呼ぶ */
+const JOIN_SKILLS: Record<string, number> = { シルク: GIGA_SLASH, ヒツジ: DREAM_ARROW, レオナ: CRIMSON_THRUST };
+export function addJoinSkills(bodies: Body[]): void {
+  for (const b of bodies) {
+    const n = b.kind === 'CHARA' ? JOIN_SKILLS[b.name] : undefined;
+    if (n && !b.atk.includes(n)) b.atk[b.atk[OWN] === 0 ? OWN : OWN + 1] = n;
+  }
+}
 /** 一覧に出す技。固有技を基本の技のすぐ後に並べる */
 export const skillList = (b: Body): number[] => [b.atk[0], ...b.atk.slice(OWN), ...b.atk.slice(1, OWN)].filter((n) => n !== 0);
 

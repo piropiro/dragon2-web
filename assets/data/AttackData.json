@@ -1244,10 +1244,10 @@
 		"attackN1": 1,
 		"damageType": "SWORD",
 		"effect": [
-			"MISS_4",
+			"DAMAGE_200",
 			"THUNDER"
 		],
-		"energyCost": 2,
+		"energyCost": 3,
 		"energyType": "MST",
 		"id": "none",
 		"image": "waza_sword.png",
@@ -2705,5 +2705,45 @@
 		"labelColor": "YELLOW",
 		"name": "ドラゴンブレス",
 		"targetType": "BREATH"
+	},
+	{
+		"animeId": "none",
+		"animeN1": 13,
+		"animeType": "SINGLE_ARROW",
+		"attackN1": 6,
+		"damageType": "SWORD",
+		"effect": [
+			"HIT_4",
+			"SORA_200",
+			"SLEEP"
+		],
+		"energyCost": 2,
+		"energyType": "HIT",
+		"id": "none",
+		"image": "waza_bow.png",
+		"label": "夢見",
+		"labelColor": "GREEN",
+		"name": "夢見の矢",
+		"targetType": "LONG_2"
+	},
+	{
+		"animeId": "none",
+		"animeN1": 14,
+		"animeType": "LASER_ARROW_2",
+		"attackN1": 5,
+		"damageType": "SWORD",
+		"effect": [
+			"FIRE",
+			"HIT_4",
+			"DAMAGE_150"
+		],
+		"energyCost": 2,
+		"energyType": "MST",
+		"id": "none",
+		"image": "waza_spear.png",
+		"label": "紅蓮",
+		"labelColor": "RED",
+		"name": "紅蓮突き",
+		"targetType": "LASER_2"
 	}
 ]

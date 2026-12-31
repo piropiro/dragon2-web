@@ -7,6 +7,7 @@ import './wave';
 import './job';
 import './growth';
 import './own';
+import './join';
 import './card';
 import './camp';
 import './battle';

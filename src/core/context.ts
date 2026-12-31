@@ -51,6 +51,8 @@ export const ctx = {
   materialSlot: true,
   /** 魔法半減が効く。原作は名前が出るだけなので、原作との比較テストでだけ false にする */
   magicHalf: true,
+  /** 海波斬が沼と溶岩、濡れた敵と油まみれの敵にも効く。原作は水中だけなので、原作との比較テストでだけ false にする */
+  wideWave: true,
 };
 
 export const isSleeping = (b: Body): boolean => b.isType(ctx.sleeping);

@@ -15,6 +15,8 @@ const parse = (t: string): number[][] => t.trim().split('\n').map((l) => l.trim(
 ctx.materialSlot = false;
 /** 原作の魔法半減は名前だけで効かない */
 ctx.magicHalf = false;
+/** 原作の海波斬は水中の敵にだけ効く */
+ctx.wideWave = false;
 export const slots = parse(campMap).map((r, y) => ([1, 4, 7, 10].includes(y) ? r.map((n, x) => (x === 6 || x === 13 ? 0 : n)) : r));
 export const rows = (n: number): number[][] => parse(STAGES[n - 1].map);
 /** 盾の数字と、ドラゴンキラーの技の場所は原作から変えてある。比較のために元へ戻す */

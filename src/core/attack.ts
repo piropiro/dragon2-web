@@ -217,7 +217,9 @@ export class Attack {
       half(mine === LAND.SKY || mine === LAND.LAND);
     }
     if (e('RIKU_0') && land !== LAND.LAND) j = 0;
-    if (e('MIZU_0') && land !== LAND.SEA) j = 0;
+    // LAND.POOL は毒沼・油沼・溶岩。濡れと油まみれは、立っている場所や飛行に関係なく効く
+    const soaked = land === LAND.SEA || (ctx.wideWave && (land === LAND.POOL || t('CLOSE') || t('OIL')));
+    if (e('MIZU_0') && !soaked) j = 0;
     if (e('FIRE') && t('FIRE_0')) j = 0;
     if (e('ICE') && t('ICE_0')) j = 0;
     if (e('THUNDER') && t('THUNDER_0')) j = 0;

@@ -101,7 +101,7 @@ export const ENERGY_TEXT = { NONE: '', STR: '攻撃消費', DEF: '防御消費',
 /** 技の説明に出す効果。表示する順 */
 export const EFFECT_TEXT = {
   DAMAGE_150: '威力1.5倍', DAMAGE_200: '威力２倍', DAMAGE_300: '威力３倍', TAME: '移動不可', COUNTER_ONLY: '反撃専用',
-  RIKU_0: '地上のみ', RIKU_150: '地上1.5倍', MIZU_0: '水中のみ', MIZU_100: '水中普通', MIZU_200: '水中倍打',
+  RIKU_0: '地上のみ', RIKU_150: '地上1.5倍', MIZU_0: '濡れ沼のみ', MIZU_100: '水中普通', MIZU_200: '水中倍打',
   FIRE: '火炎属性', ICE: '氷結属性', THUNDER: '電撃属性', SORA_200: '飛行倍打', DRAGON_200: '竜族倍打', UNDEAD_200: '死霊倍打',
   UPPER: '打ち上げ', CHOP: '打ち下し', CRITICAL: '一撃必殺', DEATH: 'デス', SLEEP: '睡眠', POISON: '毒', WET: '濡れ', CHARM: '魅了',
   ATTACK_UP: '攻撃上昇', GUARD_UP: '防御上昇', REFRESH: '再行動', HEAL: '回復', OIL: '油まみれ',

@@ -1407,7 +1407,7 @@
 		"attackN1": 2,
 		"damageType": "SWORD",
 		"effect": [
-			"DAMAGE_200",
+			"DAMAGE_300",
 			"RIKU_0",
 			"MISS_4",
 			"COUNTER_ABLE"

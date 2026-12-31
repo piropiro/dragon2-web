@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { createHash } from 'node:crypto';
-import attackData from '../assets/data/AttackData.json';
+import attacks from '../assets/data/AttackData.json';
 import init from '../assets/data/init.json';
 import campMap from '../assets/data/camp.txt';
 import { STAGES } from '../src/ui/stages';
@@ -8,7 +8,8 @@ import { Body } from '../src/core/types';
 import { ctx } from '../src/core/context';
 import golden from './fixtures/golden.json';
 
-export { attackData };
+/** 金の斧の威力は原作の2倍から3倍に変えてある。比較のために元へ戻す */
+export const attackData = attacks.map((a) => (a.name === '金の斧' ? { ...a, effect: a.effect.map((e) => (e === 'DAMAGE_300' ? 'DAMAGE_200' : e)) } : a));
 const parse = (t: string): number[][] => t.trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
 /** 原作にはマテリアルの枠がない。比較のために元の形へ戻す */
 ctx.materialSlot = false;
@@ -16,13 +17,15 @@ ctx.materialSlot = false;
 ctx.magicHalf = false;
 export const slots = parse(campMap).map((r, y) => ([1, 4, 7, 10].includes(y) ? r.map((n, x) => (x === 6 || x === 13 ? 0 : n)) : r));
 export const rows = (n: number): number[][] => parse(STAGES[n - 1].map);
-/** 盾の数字は原作から変えてある。比較のために元へ戻す */
+/** 盾の数字と、ドラゴンキラーの技の場所は原作から変えてある。比較のために元へ戻す */
 const ORIGINAL: Record<string, Record<string, unknown>> = {
   ラージシールド: { mis: 2, misMax: 20 },
   ミニシールド: { hit: 0, hitMax: 0, mis: 1, misMax: 10 },
   マジックガード: { attrList: [], hit: 2, hitMax: 20, mis: 2, misMax: 20 },
 };
-const original = (d: Record<string, unknown>): Record<string, unknown> => ({ ...d, ...ORIGINAL[d.name as string] });
+const original = (d: Record<string, unknown>): Record<string, unknown> => ({
+  ...d, ...ORIGINAL[d.name as string], ...(String(d.atk) === '60,123,0,0,0,0' ? { atk: [60, 0, 0, 123, 0, 0] } : {}),
+});
 /** 'init' または 'E01' など */
 export const bodies = (f: string): Body[] => (f === 'init' ? init as Record<string, unknown>[] : STAGES[Number(f.slice(1)) - 1].enemies).map(original).map(Body.from);
 

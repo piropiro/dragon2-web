@@ -34,6 +34,11 @@ export function splitMaterials(bodies: Body[]): void {
   }
 }
 
+/** 直す前に手に入れたドラゴンキラーの「竜斬り」を、武器の技として覚えられる場所へ移す */
+export function fixDragonKiller(bodies: Body[]): void {
+  for (const b of bodies) if (b.kind === 'WEPON' && b.atk[1] === 0 && b.atk[3] !== 0) { b.atk[1] = b.atk[3]; b.atk[3] = 0; }
+}
+
 /** 装備・経験値・レベルアップ（Equip.java） */
 export class Equip {
   constructor(readonly bodies: Body[]) {}

@@ -444,7 +444,7 @@
 	},
 	{
 		"alive": true,
-		"atk": [60, 0, 0, 123, 0, 0],
+		"atk": [60, 123, 0, 0, 0, 0],
 		"attrList": [
 			"DRAGON_KILLER"
 		],

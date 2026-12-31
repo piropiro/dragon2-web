@@ -71,8 +71,8 @@ class HPBar {
 }
 
 /**
- * 命中のバー。全長 16 で、技の命中を左から、相手の蓄積を右から伸ばす。重なれば（オレンジ）当たる。
- * 命中が 16 を超えた分は、緑でもう一度左から重ねる
+ * 命中のバー。全長 16 で、技の命中を左から、相手の蓄積を右から伸ばす。命中が 16 を超えた分は、もう一度左から重ねる。
+ * 1枚なら黄色、2枚重なればオレンジ（当たる）、3枚重なれば緑（2回以上当たる）
  */
 function drawHitBar(g: G, a: Attack, x: number, y: number): void {
   const { meichu } = a, store = a.target!.store, l = x + 54, t = y - 9;
@@ -89,7 +89,9 @@ function drawHitBar(g: G, a: Attack, x: number, y: number): void {
   bar(0, meichu, 'yellow');
   bar(16 - store, 16, 'yellow');
   bar(16 - store, meichu, 'orange');
-  bar(0, meichu - 16, 'rgb(40,180,60)');
+  bar(0, meichu - 16, 'orange');
+  bar(16 - store, meichu - 16, 'rgb(40,180,60)');
+  bar(0, meichu - 32, 'rgb(40,180,60)');
   g.fillStyle = '#fff'; g.fillText(String(store), l + 69, y, 18);
 }
 

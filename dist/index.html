@@ -97,7 +97,6 @@ dialog .error { background: #960000; padding: 8px 12px; }
   <h1 id="dialog-title"></h1>
   <div id="dialog-body"></div>
 </dialog>
-<input id="file" type="file" accept="application/json,.json" hidden>
 <script type="module">const defs={
 /* src/main.ts */
 0:(module,exports,require)=>{"use strict";
@@ -5643,25 +5642,6 @@ function loadList(game, back) {
         const b = button(slotName(n), () => load((0, storage_1.readSlot)(n)), '', d?.text ?? '（なし）');
         b.disabled = !d?.ok;
         return b;
-    }), button('ファイルから読み込む', () => {
-        const f = $('file');
-        f.value = '';
-        f.onchange = async () => {
-            const file = f.files?.[0];
-            if (!file)
-                return;
-            if (file.size > 5_000_000) {
-                showError('ファイルが大きすぎます');
-                return;
-            }
-            try {
-                load(JSON.parse(await file.text()));
-            }
-            catch {
-                showError('セーブデータを読めません（JSON ではありません）');
-            }
-        };
-        f.click();
     }), button('もどる', back, 'plain')));
 }
 function saveList(game) {
@@ -5686,12 +5666,13 @@ function saveList(game) {
             save(n);
         }, '', d?.text ?? '（なし）');
         return b;
-    }), button('ファイルに書き出す', () => { const d = game.save(); closeDialog(); if (d)
-        (0, storage_1.exportFile)(d); }, '', 'ほかの端末に移すとき、控えを残すとき'), button('もどる', () => menuDialog(game), 'plain')));
+    }), button('もどる', () => menuDialog(game), 'plain')));
 }
 function titleDialog(game) {
     const has = storage_1.SLOTS.some((n) => describe(n));
-    open('RyuTaiji 2', true, list(button('つづきから', () => loadList(game, () => titleDialog(game)), has ? 'primary' : '', has ? '' : '記録がないときは、ファイルから読み込めます'), button('はじめから', () => newGameDialog(game), has ? '' : 'primary')));
+    const resume = button('つづきから', () => loadList(game, () => titleDialog(game)), has ? 'primary' : '', has ? '' : 'まだ記録がありません');
+    resume.disabled = !has;
+    open('RyuTaiji 2', true, list(resume, button('はじめから', () => newGameDialog(game), has ? '' : 'primary')));
     if (!has)
         $('dialog-body').querySelector('.list').prepend($('dialog-body').querySelector('.primary'));
 }
@@ -5745,7 +5726,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SLOTS = void 0;
 exports.writeSlot = writeSlot;
 exports.readSlot = readSlot;
-exports.exportFile = exportFile;
 exports.SLOTS = [0, 1, 2, 3];
 const key = (n) => `dragon2-web:slot${n}`;
 const memory = new Map();
@@ -5775,14 +5755,6 @@ function readSlot(n) {
     catch {
         return null;
     }
-}
-function exportFile(data) {
-    const d = new Date(data.savedAt), p = (n) => String(n).padStart(2, '0');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    a.download = `ryutaiji2_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 },

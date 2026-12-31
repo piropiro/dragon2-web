@@ -1,6 +1,6 @@
 import { restore, stageName } from '../core/save';
 import type { Game, Result } from './game';
-import { SLOTS, exportFile, readSlot, writeSlot } from './storage';
+import { SLOTS, readSlot, writeSlot } from './storage';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const box = $<HTMLDialogElement>('dialog');
@@ -70,17 +70,6 @@ function loadList(game: Game, back: () => void): void {
       b.disabled = !d?.ok;
       return b;
     }),
-    button('ファイルから読み込む', () => {
-      const f = $<HTMLInputElement>('file');
-      f.value = '';
-      f.onchange = async () => {
-        const file = f.files?.[0];
-        if (!file) return;
-        if (file.size > 5_000_000) { showError('ファイルが大きすぎます'); return; }
-        try { load(JSON.parse(await file.text())); } catch { showError('セーブデータを読めません（JSON ではありません）'); }
-      };
-      f.click();
-    }),
     button('もどる', back, 'plain'),
   ));
 }
@@ -102,7 +91,6 @@ function saveList(game: Game): void {
       }, '', d?.text ?? '（なし）');
       return b;
     }),
-    button('ファイルに書き出す', () => { const d = game.save(); closeDialog(); if (d) exportFile(d); }, '', 'ほかの端末に移すとき、控えを残すとき'),
     button('もどる', () => menuDialog(game), 'plain'),
   ));
 }
@@ -110,8 +98,10 @@ function saveList(game: Game): void {
 // ---- 各ダイアログ ----
 export function titleDialog(game: Game): void {
   const has = SLOTS.some((n) => describe(n));
+  const resume = button('つづきから', () => loadList(game, () => titleDialog(game)), has ? 'primary' : '', has ? '' : 'まだ記録がありません');
+  resume.disabled = !has;
   open('RyuTaiji 2', true, list(
-    button('つづきから', () => loadList(game, () => titleDialog(game)), has ? 'primary' : '', has ? '' : '記録がないときは、ファイルから読み込めます'),
+    resume,
     button('はじめから', () => newGameDialog(game), has ? '' : 'primary'),
   ));
   if (!has) $('dialog-body').querySelector('.list')!.prepend($('dialog-body').querySelector('.primary')!);

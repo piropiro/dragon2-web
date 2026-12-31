@@ -19,12 +19,3 @@ export function readSlot(n: number): unknown {
   if (!text) return null;
   try { return JSON.parse(text); } catch { return null; }
 }
-
-export function exportFile(data: SaveData): void {
-  const d = new Date(data.savedAt), p = (n: number): string => String(n).padStart(2, '0');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-  a.download = `ryutaiji2_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}

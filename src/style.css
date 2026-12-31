@@ -45,8 +45,6 @@ dialog h1 { font-size: 22px; margin-bottom: 14px; }
 dialog p { font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
 dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 15px; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
 dialog dt { opacity: .8; }
-dialog label { display: block; font-size: 14px; margin-bottom: 12px; }
-dialog input { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; font-size: 16px; color: #1b2340; background: #fff; border: 0; border-radius: 4px; }
 dialog .list { display: grid; gap: 8px; }
 dialog .list button { min-height: 48px; border-radius: 6px; background: #2a3ad0; padding: 8px 14px; text-align: left; font-size: 15px; }
 dialog.over .list button { background: #6e0000; }

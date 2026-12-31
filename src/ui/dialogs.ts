@@ -28,7 +28,7 @@ function open(title: string, canCancel: boolean, ...body: Child[]): void {
   $('dialog-body').replaceChildren(...body);
   if (!box.open) box.showModal();
   const area = $('dialog-body');
-  (area.querySelector<HTMLElement>('input') ?? area.querySelector<HTMLElement>('.primary') ?? area.querySelector<HTMLElement>('button'))?.focus();
+  (area.querySelector<HTMLElement>('.primary') ?? area.querySelector<HTMLElement>('button'))?.focus();
 }
 export const dialogOpen = (): boolean => box.open;
 export function closeDialog(): void { if (box.open) box.close(); }
@@ -102,27 +102,9 @@ export function titleDialog(game: Game): void {
   resume.disabled = !has;
   open('RyuTaiji 2', true, list(
     resume,
-    button('はじめから', () => newGameDialog(game), has ? '' : 'primary'),
+    button('はじめから', () => { closeDialog(); game.fade(() => game.newGame()); }, has ? '' : 'primary', describe(0) ? '最初の出撃で、今のオートセーブは上書きされます' : ''),
   ));
   if (!has) $('dialog-body').querySelector('.list')!.prepend($('dialog-body').querySelector('.primary')!);
-}
-
-function newGameDialog(game: Game): void {
-  const input = (value: string): HTMLInputElement => el('input', { type: 'text', value, maxLength: 8, autocomplete: 'off' });
-  const hero = input('僕'), sister = input('妹');
-  // <form> は使わない。チャットのプレビューなど、送信を禁じた枠の中では反応しなくなるため
-  const start = (): void => {
-    closeDialog();
-    game.fade(() => game.newGame(hero.value.trim() || '僕', sister.value.trim() || '妹'));
-  };
-  for (const i of [hero, sister]) i.addEventListener('keydown', (e) => {
-    // 漢字変換を確定する Enter では始めない
-    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); start(); }
-  });
-  open('はじめから', true,
-    el('label', {}, '主人公の名前', hero), el('label', {}, '妹の名前', sister),
-    ...(describe(0) ? [el('p', {}, '最初の出撃で、今のオートセーブは上書きされます。')] : []),
-    list(button('はじめる', start, 'primary'), button('もどる', () => titleDialog(game), 'plain')));
 }
 
 export function menuDialog(game: Game): void {

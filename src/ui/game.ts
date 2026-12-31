@@ -33,6 +33,9 @@ export interface Hooks {
 
 export interface Result { clear: boolean; last: boolean; turn: number; kill: number; items: Body[]; lost: number }
 
+/** 主人公と妹の名前。原作は開始時に入力する */
+const HERO_NAME = 'アレン', SISTER_NAME = 'エルナ';
+
 /** ゲーム全体の進行（VPanel.java） */
 export class Game implements UnitWorks, CampView {
   mode: Mode = new TitleMode(this);
@@ -114,13 +117,13 @@ export class Game implements UnitWorks, CampView {
   }
 
   // ---- はじめる・記録する ----
-  newGame(hero: string, sister: string): void {
+  newGame(): void {
     this.progress = new Progress();
     this.clock = Date.now();
     this.equip = new Equip(makeBodies(initData));
     for (const b of this.equip.bodies) {
-      if (b.attrList.includes('HERO')) b.name = hero;
-      if (b.attrList.includes('SISTER')) b.name = sister;
+      if (b.attrList.includes('HERO')) b.name = HERO_NAME;
+      if (b.attrList.includes('SISTER')) b.name = SISTER_NAME;
     }
     this.helpOn = true;
     this.campStart();

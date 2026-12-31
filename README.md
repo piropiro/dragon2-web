@@ -47,7 +47,7 @@ npm test        # 原作の計算結果との比較
 
 - `src/core` … 戦闘の計算。画面に依存しない。各ファイルの冒頭に対応する Java のクラス名がある
 - `src/ui` … 描画、アニメーション、操作
-- `assets` … `dragon2` からそのままコピーした画像とデータ
+- `assets` … `dragon2` からコピーした画像とデータ。`chara.gif` の主人公と妹の絵だけは描き直した
 
 ## スマホで遊べるように公開する
 
@@ -55,6 +55,8 @@ GitHub Pages の公開元を `main` ブランチの `/docs` にします（Setti
 
 ## 原作から変えた点
 
+- 主人公と妹の名前は「アレン」「エルナ」に固定した。原作は開始時に入力する（`src/ui/game.ts`）
+- 主人公と妹の絵を描き直した（`assets/image/chara.gif`）
 - 妹のチュートリアル文が出るようにした（`src/core/tutorial.ts`）
 - 眠り状態を `SLEEP` で持つようにした。原作は `ANTI_SLEEP`（睡眠無効）で代用していて、耐性と状態が混ざっている（`src/core/context.ts`）。最初のステージには影響しない
 - 防御上昇の技の効果表示を `GUARD` に直した（`src/ui/panels.ts`）

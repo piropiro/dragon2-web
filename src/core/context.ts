@@ -53,6 +53,8 @@ export const ctx = {
   magicHalf: true,
   /** 海波斬が沼と溶岩、濡れた敵と油まみれの敵にも効く。原作は水中だけなので、原作との比較テストでだけ false にする */
   wideWave: true,
+  /** どの職業にも転職できる。原作は同じ武器系統の中だけなので、原作との比較テストでだけ false にする */
+  freeJob: true,
 };
 
 export const isSleeping = (b: Body): boolean => b.isType(ctx.sleeping);

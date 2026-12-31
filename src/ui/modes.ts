@@ -1,3 +1,4 @@
+import { skillList } from '../core/equip';
 import { Body, Point, mid } from '../core/types';
 import { ctx, isSleeping } from '../core/context';
 import { Fight } from '../core/fight';
@@ -470,41 +471,48 @@ export class StageMode extends Mode {
   override right(): void { this.game.campStart(); }
 }
 
-/** 技のアイコンを1行に並べる数。装備の枠と同じ幅に収める */
-export const SKILL_COLS = 5;
+/** 1人の技を並べる数。キャラの右に、縮めずに並べる */
+const SKILL_COLS = 12;
+/** 技リストの一番上の行に並べるタブと、1つの幅（マス） */
+export const SKILL_TABS = ['レギュラー', '補欠'], TAB_COLS = 4;
+/** そのマスにあるタブの番号。なければ -1 */
+export const skillTabAt = (p: Point): number =>
+  p.y === 0 && p.x >= 1 && p.x <= SKILL_TABS.length * TAB_COLS ? Math.floor((p.x - 1) / TAB_COLS) : -1;
 
-/** 技リスト。キャラはキャンプと同じ場所のまま、装備の代わりに、使える技のアイコンを右に並べる */
+/** 技リスト。レギュラーと補欠をタブで切り替え、キャラの右に使える技のアイコンを並べる */
 export class SkillMode extends Mode {
   private cells: { x: number; y: number; body: Body }[] = [];
   /** キャンプに戻ったときのカーソルの場所 */
   private home = this.game.cursor;
 
-  override enter(): void {
+  override enter(): void { this.open(0); }
+  private open(tab: number): void {
     const { game } = this, V = ctx.V, equip = game.camp!.equip;
     for (let p = 0; p < 6; p++) V.clear(p, 0, 0);
+    this.cells = [];
+    game.skillTab = tab;
     const put = (x: number, y: number, body: Body, frame: number): void => {
       this.cells.push({ x, y, body });
       V.set(1, 0, x, y, frame);
       V.set(2, 0, x, y, body.img);
     };
-    game.skillRows = [];
-    for (const x of [1, 8]) for (let y = 1; y <= DOLL_ROW; y += 3) {
-      const b = x === 8 && y === DOLL_ROW ? null : equip.search(x, y);
+    // 行はキャンプと同じ。補欠も左端に寄せて、技を並べる幅を取る
+    for (let y = 1; y <= DOLL_ROW; y += 3) {
+      const b = tab === 1 && y === DOLL_ROW ? null : equip.search(tab === 1 ? 8 : 1, y);
       if (!b) continue;
       equip.equip(b);
-      put(x, y, b, 2);
-      const skills = b.atk.filter((n) => n !== 0);
-      // 入りきらない技は、すぐ下の行に折り返す
-      skills.forEach((n, i) => put(x + 1 + (i % SKILL_COLS), y + Math.floor(i / SKILL_COLS), skillNote(n), 4));
-      game.skillRows.push({ x, y, n: skills.length });
+      put(1, y, b, 2);
+      skillList(b).slice(0, SKILL_COLS).forEach((n, i) => put(2 + i, y, skillNote(n), 4));
     }
     const first = this.cells.find((c) => c.body.kind === 'WAZA') ?? { x: 1, y: 1 };
     this.hover({ x: first.x, y: first.y });
-    game.setHelp(HELP.SKILLS, 1);
+    game.setHelp(this.cells.length ? HELP.SKILLS : HELP.SKILLS_NONE, 1);
   }
   private at(p: Point): Body | null { return this.cells.find((c) => c.x === p.x && c.y === p.y)?.body ?? null; }
   override hover(p: Point): void {
     const { game } = this;
+    // 右の余白は、説明が出る場所なので選ばない
+    p = { x: Math.min(p.x, 1 + SKILL_COLS), y: p.y };
     game.cursor = p;
     const b = this.at(p);
     game.showBody(b);
@@ -512,6 +520,8 @@ export class SkillMode extends Mode {
     if (b) { game.sp.x = 456; game.sp.y = mid(8, p.y * 32 - 48, 288); }
     game.paintCursor();
   }
+  override left(): void { const tab = skillTabAt(this.game.cursor); if (tab >= 0) this.open(tab); }
+  override isQuick(p: Point): boolean { return skillTabAt(p) >= 0; }
   override right(): void { this.back(); }
   override isNext(p: Point): boolean { return this.at(p)?.kind === 'WAZA'; }
   override actions(): Action[] { return [{ label: 'キャンプ', primary: true, run: () => this.back() }]; }

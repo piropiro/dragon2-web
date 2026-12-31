@@ -465,7 +465,7 @@ class Game {
     white = 0;
     result = null;
     area = { x: 0, y: 0, w: 20, h: 15 };
-    skillRows = [];
+    skillTab = 0;
     treasure = null;
     summon = null;
     material = null;
@@ -577,6 +577,7 @@ class Game {
     }
     campStart() {
         const V = context_1.ctx.V;
+        (0, equip_1.keepOwnSkills)(this.equip.bodies, makeBodies([...init_json_1.default, ...stages_1.STAGES.flatMap((s) => s.enemies)]));
         this.scene = 'camp';
         this.cards = null;
         this.large.visible = false;
@@ -604,6 +605,7 @@ class Game {
             return;
         }
         this.scene = 'skills';
+        this.skillTab = 0;
         this.setMode(new modes_1.SkillMode(this));
     }
     bank() {
@@ -1429,6 +1431,7 @@ exports.ctx = {
     materialSlot: true,
     magicHalf: true,
     wideWave: true,
+    freeJob: true,
 };
 const isSleeping = (b) => b.isType(exports.ctx.sleeping);
 exports.isSleeping = isSleeping;
@@ -1565,8 +1568,9 @@ exports.UnitMap = UnitMap;
 /* src/core/equip.ts */
 75:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Equip = exports.slotCount = exports.isMaterial = void 0;
+exports.Equip = exports.skillList = exports.slotCount = exports.isMaterial = void 0;
 exports.splitMaterials = splitMaterials;
+exports.keepOwnSkills = keepOwnSkills;
 exports.fixDragonKiller = fixDragonKiller;
 exports.restrict = restrict;
 exports.randomizeEnemies = randomizeEnemies;
@@ -1611,6 +1615,20 @@ function splitMaterials(bodies) {
             }
         }
 }
+const OWN = 7, SKILL_SLOTS = 9;
+function keepOwnSkills(bodies, sources) {
+    const same = (a, b) => ['HERO', 'SISTER'].some((t) => a.attrList.includes(t) && b.attrList.includes(t)) || (a.name === b.name && a.img === b.img);
+    for (const b of bodies) {
+        if (b.kind !== 'CHARA' || b.atk.length >= SKILL_SLOTS)
+            continue;
+        const found = sources.filter((s) => s.kind === 'CHARA' && same(s, b)).map((s) => [s.atk[3], s.atk[4]].filter((n) => n !== 0));
+        const own = found.find((l) => l.some((n) => n === b.atk[3] || n === b.atk[4])) ?? found[0] ?? [];
+        const job = [b.atk[3], b.atk[4]].filter((n) => n !== 0 && !own.includes(n));
+        b.atk = [b.atk[0], b.atk[1], b.atk[2], job[0] ?? 0, job[1] ?? 0, b.atk[5], b.atk[6] ?? 0, own[0] ?? 0, own[1] ?? 0];
+    }
+}
+const skillList = (b) => [b.atk[0], ...b.atk.slice(OWN), ...b.atk.slice(1, OWN)].filter((n) => n !== 0);
+exports.skillList = skillList;
 function fixDragonKiller(bodies) {
     for (const b of bodies)
         if (b.kind === 'WEPON' && b.atk[1] === 0 && b.atk[3] !== 0) {
@@ -1720,7 +1738,7 @@ class Equip {
         learned[5] = take(5, item, 0, 100);
         if (context_1.ctx.materialSlot)
             learned[6] = take(6, material, 0, 100);
-        if (job && job.atk[1] !== 0 && job.atk[1] !== b.atk[3] && job.atk[1] !== b.atk[4]) {
+        if (job && job.atk[1] !== 0 && job.atk[1] !== b.atk[3] && job.atk[1] !== b.atk[4] && !b.atk.includes(job.atk[1], OWN)) {
             if (b.atk[3] === 0)
                 learned[3] = take(3, job, 1, 200);
             else {
@@ -2248,6 +2266,7 @@ exports.HELP = {
     CAMP_CHARA: ['配置場所を指定して下さい。', '左列：レギュラー枠　　　右列：補欠枠'],
     CHANGE: ['左クリック：補欠と交代', '右クリック：キャンセル'],
     SKILLS: ['技に合わせると説明が出ます。', '「キャンプ」でキャンプに戻ります。'],
+    SKILLS_NONE: ['このタブにはメンバーがいません。', '「キャンプ」でキャンプに戻ります。'],
     TALK: ['敵にカードバトルを挑みます。', '勝てば敵を仲間にすることができます。'],
     CARD: ['カードは一度に３枚までオープンできます。', '開いたカードを出し、大きいほうの勝ちです。'],
 };
@@ -2305,7 +2324,7 @@ exports.KIGO = ['★', '☆', '●', '○', '■', '□', '◆', '◇', '－'];
 exports.CAMP_PLACE = [
     [16, 'レギュラー枠', 'レギュラーは最初から', '戦闘に参加できます。', 'また途中で補欠と交代', 'することができます。'],
     [16, '補欠枠', '補欠はスタート時には', '配置できません。', '途中でレギュラーと交', '代して出場します。'],
-    [16, '職業枠', '職業には赤青緑の３系', '統があり、同じ系統に', 'しか転職できません。'],
+    [16, '職業枠', 'どの職業にも転職でき', 'ます。武器は職業と同', 'じ種類を装備します。'],
     [19, '武器枠', '剣斧ナイフ弓槍魔法の', '６種類に分かれ、職業', 'によって装備できる種', '類が違います。'],
     [19, '防具枠', 'ローブ、盾、マントの', '３種類がありますが、', '職業に関係なく、なん', 'でも装備できます。'],
     [19, 'アイテム枠', 'ここにはアイテムを', '置きます。', '職業に関係なく、なん', 'でも装備できます。'],
@@ -3451,7 +3470,7 @@ class Camp {
                 }
                 context_1.ctx.V.set(1, 0, p.x, p.y, FIXED);
                 this.put(p, b);
-                this.equip.equip(b);
+                this.equip.equip(context_1.ctx.freeJob ? owner : b);
             }
             else
                 this.put(p, b);
@@ -3465,7 +3484,7 @@ class Camp {
         const a = context_1.ctx.attacks[owner.atk[0]].attackN1, n = context_1.ctx.attacks[b.atk[0]].attackN1;
         if (a === 0 || n === 0)
             return true;
-        if (b.kind === 'CLASS' && (0, context_1.weaponGroup)(a) !== (0, context_1.weaponGroup)(n)) {
+        if (b.kind === 'CLASS' && !context_1.ctx.freeJob && (0, context_1.weaponGroup)(a) !== (0, context_1.weaponGroup)(n)) {
             this.warn('武器系統が違うので転職できません');
             return false;
         }
@@ -3822,7 +3841,7 @@ function restore(data) {
             fail(b.name);
         if (!['CHARA', 'CLASS', 'WEPON', 'ARMOR', 'ITEM', 'DOLL', 'WAZA'].includes(b.kind) || !['NONE', 'BLUE', 'RED', 'GREEN'].includes(b.color))
             fail(b.name);
-        if ((b.atk.length !== 6 && b.atk.length !== 7) || !b.atk.every((n) => !!context_1.ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(types_1.ATTR_TEXT, a)))
+        if (![6, 7, 9].includes(b.atk.length) || !b.atk.every((n) => !!context_1.ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(types_1.ATTR_TEXT, a)))
             fail(b.name);
         if (b.x < 0 || b.x > 19 || b.y < 0 || b.y > 14 || b.img < 0 || b.img > 179 || b.hpMax < 0)
             fail(b.name);
@@ -4431,6 +4450,7 @@ exports.CardTable = CardTable;
 89:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HelpPanel = exports.MessagePanel = exports.LargePanel = exports.TagPanel = exports.HPPanel = exports.StatusPanel = exports.Panel = void 0;
+const equip_1 = require(75);
 const types_1 = require(72);
 const context_1 = require(73);
 const texts_1 = require(79);
@@ -4664,7 +4684,7 @@ class StatusPanel extends StatusBase {
                 break;
             }
             case 'skills':
-                b.atk.filter((n) => n !== 0).slice(0, 4).forEach((n, i) => this.line(g, context_1.ctx.attacks[n].name, 0, i));
+                (0, equip_1.skillList)(b).slice(0, 4).forEach((n, i) => this.line(g, context_1.ctx.attacks[n].name, 0, i));
                 break;
             case 'types':
                 this.drawTypes(g, b);
@@ -4938,7 +4958,8 @@ exports.HelpPanel = HelpPanel;
 /* src/ui/modes.ts */
 90:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SkillMode = exports.SKILL_COLS = exports.StageMode = exports.CampMode = exports.AwakenMode = exports.BerserkMode = exports.ChangeMode = exports.EndMode = exports.CardMode = exports.TalkMode = exports.FightMode = exports.WalkMode = exports.TurnEndMode = exports.BasicMode = exports.SetupMode = exports.WaitMode = exports.TitleMode = exports.Mode = void 0;
+exports.SkillMode = exports.skillTabAt = exports.TAB_COLS = exports.SKILL_TABS = exports.StageMode = exports.CampMode = exports.AwakenMode = exports.BerserkMode = exports.ChangeMode = exports.EndMode = exports.CardMode = exports.TalkMode = exports.FightMode = exports.WalkMode = exports.TurnEndMode = exports.BasicMode = exports.SetupMode = exports.WaitMode = exports.TitleMode = exports.Mode = void 0;
+const equip_1 = require(75);
 const types_1 = require(72);
 const context_1 = require(73);
 const fight_1 = require(81);
@@ -5501,38 +5522,41 @@ class StageMode extends Mode {
     right() { this.game.campStart(); }
 }
 exports.StageMode = StageMode;
-exports.SKILL_COLS = 5;
+const SKILL_COLS = 12;
+exports.SKILL_TABS = ['レギュラー', '補欠'], exports.TAB_COLS = 4;
+const skillTabAt = (p) => p.y === 0 && p.x >= 1 && p.x <= exports.SKILL_TABS.length * exports.TAB_COLS ? Math.floor((p.x - 1) / exports.TAB_COLS) : -1;
+exports.skillTabAt = skillTabAt;
 class SkillMode extends Mode {
     cells = [];
     home = this.game.cursor;
-    enter() {
+    enter() { this.open(0); }
+    open(tab) {
         const { game } = this, V = context_1.ctx.V, equip = game.camp.equip;
         for (let p = 0; p < 6; p++)
             V.clear(p, 0, 0);
+        this.cells = [];
+        game.skillTab = tab;
         const put = (x, y, body, frame) => {
             this.cells.push({ x, y, body });
             V.set(1, 0, x, y, frame);
             V.set(2, 0, x, y, body.img);
         };
-        game.skillRows = [];
-        for (const x of [1, 8])
-            for (let y = 1; y <= camp_1.DOLL_ROW; y += 3) {
-                const b = x === 8 && y === camp_1.DOLL_ROW ? null : equip.search(x, y);
-                if (!b)
-                    continue;
-                equip.equip(b);
-                put(x, y, b, 2);
-                const skills = b.atk.filter((n) => n !== 0);
-                skills.forEach((n, i) => put(x + 1 + (i % exports.SKILL_COLS), y + Math.floor(i / exports.SKILL_COLS), (0, camp_1.skillNote)(n), 4));
-                game.skillRows.push({ x, y, n: skills.length });
-            }
+        for (let y = 1; y <= camp_1.DOLL_ROW; y += 3) {
+            const b = tab === 1 && y === camp_1.DOLL_ROW ? null : equip.search(tab === 1 ? 8 : 1, y);
+            if (!b)
+                continue;
+            equip.equip(b);
+            put(1, y, b, 2);
+            (0, equip_1.skillList)(b).slice(0, SKILL_COLS).forEach((n, i) => put(2 + i, y, (0, camp_1.skillNote)(n), 4));
+        }
         const first = this.cells.find((c) => c.body.kind === 'WAZA') ?? { x: 1, y: 1 };
         this.hover({ x: first.x, y: first.y });
-        game.setHelp(texts_1.HELP.SKILLS, 1);
+        game.setHelp(this.cells.length ? texts_1.HELP.SKILLS : texts_1.HELP.SKILLS_NONE, 1);
     }
     at(p) { return this.cells.find((c) => c.x === p.x && c.y === p.y)?.body ?? null; }
     hover(p) {
         const { game } = this;
+        p = { x: Math.min(p.x, 1 + SKILL_COLS), y: p.y };
         game.cursor = p;
         const b = this.at(p);
         game.showBody(b);
@@ -5542,6 +5566,9 @@ class SkillMode extends Mode {
         }
         game.paintCursor();
     }
+    left() { const tab = (0, exports.skillTabAt)(this.game.cursor); if (tab >= 0)
+        this.open(tab); }
+    isQuick(p) { return (0, exports.skillTabAt)(p) >= 0; }
     right() { this.back(); }
     isNext(p) { return this.at(p)?.kind === 'WAZA'; }
     actions() { return [{ label: 'キャンプ', primary: true, run: () => this.back() }]; }
@@ -5811,6 +5838,7 @@ const canvas = (w, h) => {
 };
 const CELL = 32;
 const HEAD = 18, CAMP_W = 13 * CELL, STORE_Y = HEAD * 2 + 5 * CELL, CAMP_H = STORE_Y + 7 * CELL;
+const TAB_H = 44;
 class View {
     game;
     main;
@@ -5829,7 +5857,7 @@ class View {
     }
     get infoH() { return this.game.scene === 'battle' ? 184 : 132; }
     get isPacked() { return this.compact && (this.game.scene === 'camp' || this.game.scene === 'skills'); }
-    skillW(n) { return (modes_1.SKILL_COLS * CELL) / Math.max(modes_1.SKILL_COLS, n); }
+    get rowsY() { return this.game.scene === 'skills' ? TAB_H : HEAD; }
     layout(availW, availH) {
         const { scene, area: a } = this.game;
         let r = { x: 0, y: 0, w: 640, h: 480 };
@@ -5878,11 +5906,8 @@ class View {
             return { x: (0, types_1.mid)(0, Math.floor(px / CELL), 19), y: (0, types_1.mid)(0, Math.floor(py / CELL), 14) };
         const i = (0, types_1.mid)(0, Math.floor(px / CELL), 12);
         if (this.game.scene === 'skills') {
-            const y = 1 + 3 * Math.floor((py - HEAD) / CELL), x = i < 7 ? 1 : 8;
-            if (py < HEAD || y > 13)
-                return null;
-            const row = this.game.skillRows.find((r) => r.x === x && r.y === y), k = row ? Math.floor((px - x * CELL) / this.skillW(row.n)) : -1;
-            return row && k >= 0 && k < row.n ? { x: x + 1 + (k % modes_1.SKILL_COLS), y: y + Math.floor(k / modes_1.SKILL_COLS) } : { x: 1 + i, y };
+            const k = Math.floor((py - TAB_H) / CELL);
+            return k < 0 ? { x: 1 + i, y: 0 } : k < 5 ? { x: 1 + i, y: 1 + 3 * k } : null;
         }
         if (py >= HEAD && py < HEAD + 5 * CELL)
             return { x: 1 + i, y: 1 + 3 * Math.floor((py - HEAD) / CELL) };
@@ -5899,18 +5924,9 @@ class View {
         const put = (x, y, dx, dy) => g.drawImage(src, x * CELL, y * CELL, CELL, CELL, dx, dy, CELL, CELL);
         for (let k = 0; k < 5; k++)
             for (let i = 0; i < 13; i++)
-                put(1 + i, 1 + 3 * k, i * CELL, HEAD + k * CELL);
-        if (this.game.scene === 'skills') {
-            for (const { x, y, n } of this.game.skillRows) {
-                if (n <= modes_1.SKILL_COLS)
-                    continue;
-                const w = this.skillW(n), top = HEAD + ((y - 1) / 3) * CELL;
-                g.fillRect(x * CELL, top, modes_1.SKILL_COLS * CELL, CELL);
-                for (let k = 0; k < n; k++)
-                    g.drawImage(src, (x + 1 + (k % modes_1.SKILL_COLS)) * CELL, (y + Math.floor(k / modes_1.SKILL_COLS)) * CELL, CELL, CELL, x * CELL + k * w, top + (CELL - w) / 2, w, w);
-            }
+                put(1 + i, 1 + 3 * k, i * CELL, this.rowsY + k * CELL);
+        if (this.game.scene === 'skills')
             return;
-        }
         for (let y = 1; y <= 14; y++)
             for (let i = 0; i < 6; i++)
                 put(14 + i, y, (i + (y % 2 ? 0 : 7)) * CELL, STORE_Y + ((y - 1) >> 1) * CELL);
@@ -5918,7 +5934,7 @@ class View {
     packedAt({ x, y }) {
         if (x >= 14)
             return y >= 1 ? { x: (x - 14 + (y % 2 ? 0 : 7)) * CELL, y: STORE_Y + ((y - 1) >> 1) * CELL } : null;
-        return x >= 1 && y % 3 === 1 ? { x: (x - 1) * CELL, y: HEAD + ((y - 1) / 3) * CELL } : null;
+        return x >= 1 && y % 3 === 1 ? { x: (x - 1) * CELL, y: this.rowsY + ((y - 1) / 3) * CELL } : null;
     }
     drawHeld() {
         const held = this.game.scene === 'title' ? null : this.game.mode.lifted;
@@ -5969,16 +5985,16 @@ class View {
         g.drawImage(uc, 0, 0, this.main.width, this.main.height);
         g.setTransform(s, 0, 0, s, -r.x * s, -r.y * s);
         g.imageSmoothingEnabled = false;
-        if (this.isPacked) {
+        if (game.scene === 'skills')
+            this.drawTabs(g);
+        if (this.isPacked && game.scene === 'camp') {
             g.fillStyle = '#fff';
             g.font = '12px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
             g.textBaseline = 'middle';
             g.fillText('レギュラー', 4, HEAD / 2 + 1);
             g.fillText('補欠', 7 * CELL + 4, HEAD / 2 + 1);
-            if (game.scene === 'camp') {
-                g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
-                g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
-            }
+            g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
+            g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
             if (held) {
                 g.imageSmoothingEnabled = true;
                 g.drawImage(uc, held.x * k, held.y * k, CELL * k, CELL * k, held.x, held.y, CELL, CELL);
@@ -6014,6 +6030,26 @@ class View {
         }
         if (this.compact)
             this.drawInfo();
+    }
+    drawTabs(g) {
+        const { skillTab, cursor } = this.game, w = modes_1.TAB_COLS * CELL, h = this.isPacked ? TAB_H : CELL, left = this.isPacked ? 0 : CELL;
+        g.save();
+        g.font = `${this.isPacked ? 16 : 14}px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        modes_1.SKILL_TABS.forEach((label, i) => {
+            const x = left + i * w, on = i === skillTab;
+            g.fillStyle = on ? '#ffd84a' : '#3a4670';
+            g.fillRect(x + 1, on ? 2 : 6, w - 2, h - (on ? 2 : 6));
+            if (!this.compact && (0, modes_1.skillTabAt)(cursor) === i) {
+                g.strokeStyle = '#00f';
+                g.lineWidth = 2;
+                g.strokeRect(x + 2, on ? 3 : 7, w - 4, h - (on ? 4 : 8));
+            }
+            g.fillStyle = on ? '#1b2340' : '#fff';
+            g.fillText(label, x + w / 2, h / 2 + 2);
+        });
+        g.restore();
     }
     panel(g, p, x = p.x, y = p.y) {
         if (!p.visible)

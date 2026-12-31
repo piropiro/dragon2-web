@@ -8,7 +8,7 @@ import { AnimeData, AttackData, Body, GameColor, Point } from '../core/types';
 import { UnitWorks, ctx, isSleeping } from '../core/context';
 import { UnitMap } from '../core/unitmap';
 import { Attack } from '../core/attack';
-import { Equip, randomizeEnemies, fixDragonKiller, splitMaterials } from '../core/equip';
+import { Equip, fixDragonKiller, keepOwnSkills, randomizeEnemies, splitMaterials } from '../core/equip';
 import { Material, Summon, Treasure } from '../core/field';
 import { enemyMove, isAuto } from '../core/enemy';
 import { turnChange } from '../core/turn';
@@ -52,8 +52,8 @@ export class Game implements UnitWorks, CampView {
   result: Result | null = null;
   /** 表示する範囲（マス単位） */
   area = { x: 0, y: 0, w: 20, h: 15 };
-  /** 技リストに並ぶキャラの場所と、技の数 */
-  skillRows: { x: number; y: number; n: number }[] = [];
+  /** 技リストで開いているタブ。0 レギュラー / 1 補欠 */
+  skillTab = 0;
 
   treasure: Treasure | null = null;
   summon: Summon | null = null;
@@ -170,6 +170,7 @@ export class Game implements UnitWorks, CampView {
   // ---- キャンプ ----
   campStart(): void {
     const V = ctx.V;
+    keepOwnSkills(this.equip.bodies, makeBodies([...initData, ...STAGES.flatMap((s) => s.enemies as unknown[])]));
     this.scene = 'camp';
     this.cards = null;
     this.large.visible = false;
@@ -191,6 +192,7 @@ export class Game implements UnitWorks, CampView {
     if (this.busy || this.scene !== 'camp') return;
     if (!this.camp!.release()) { this.notice('掴んでいるものを置いて下さい', 'RED', 1500); return; }
     this.scene = 'skills';
+    this.skillTab = 0;
     this.setMode(new SkillMode(this));
   }
   /** 戦利品を倉庫に入れて記録する。入りきらなかった数を返す */

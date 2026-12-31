@@ -2,7 +2,7 @@ import { Point, mid } from '../core/types';
 import { ctx } from '../core/context';
 import { IMG, sprite } from './assets';
 import type { Game } from './game';
-import { SKILL_COLS } from './modes';
+import { SKILL_TABS, TAB_COLS, skillTabAt } from './modes';
 import type { Panel } from './panels';
 
 type G = CanvasRenderingContext2D;
@@ -15,6 +15,8 @@ const canvas = (w: number, h: number): [HTMLCanvasElement, G] => {
 const CELL = 32;
 /** 小さい画面のキャンプと技リストの寸法。編成5行の下に、倉庫を横に2つ並べる。真ん中の1列は空ける */
 const HEAD = 18, CAMP_W = 13 * CELL, STORE_Y = HEAD * 2 + 5 * CELL, CAMP_H = STORE_Y + 7 * CELL;
+/** 小さい画面の技リストで、タブの高さ。指で押せる大きさにする */
+const TAB_H = 44;
 
 /** マップと情報パネルの描画。小さい画面ではパネルを下の専用欄に出す */
 export class View {
@@ -31,8 +33,8 @@ export class View {
 
   get infoH(): number { return this.game.scene === 'battle' ? 184 : 132; }
   private get isPacked(): boolean { return this.compact && (this.game.scene === 'camp' || this.game.scene === 'skills'); }
-  /** 小さい画面の技リストで、1行に入りきらない技を並べる幅。入りきるなら1マス分 */
-  private skillW(n: number): number { return (SKILL_COLS * CELL) / Math.max(SKILL_COLS, n); }
+  /** 小さい画面で、編成の1行目を描く高さ */
+  private get rowsY(): number { return this.game.scene === 'skills' ? TAB_H : HEAD; }
 
   /** 使える大きさから映す範囲を決め、表示サイズ（CSS px）を返す */
   layout(availW: number, availH: number): { w: number; h: number } {
@@ -82,10 +84,8 @@ export class View {
     if (!this.isPacked) return { x: mid(0, Math.floor(px / CELL), 19), y: mid(0, Math.floor(py / CELL), 14) };
     const i = mid(0, Math.floor(px / CELL), 12);
     if (this.game.scene === 'skills') {
-      const y = 1 + 3 * Math.floor((py - HEAD) / CELL), x = i < 7 ? 1 : 8;
-      if (py < HEAD || y > 13) return null;
-      const row = this.game.skillRows.find((r) => r.x === x && r.y === y), k = row ? Math.floor((px - x * CELL) / this.skillW(row.n)) : -1;
-      return row && k >= 0 && k < row.n ? { x: x + 1 + (k % SKILL_COLS), y: y + Math.floor(k / SKILL_COLS) } : { x: 1 + i, y };
+      const k = Math.floor((py - TAB_H) / CELL);
+      return k < 0 ? { x: 1 + i, y: 0 } : k < 5 ? { x: 1 + i, y: 1 + 3 * k } : null;
     }
     if (py >= HEAD && py < HEAD + 5 * CELL) return { x: 1 + i, y: 1 + 3 * Math.floor((py - HEAD) / CELL) };
     if (py < STORE_Y || i === 6) return null;
@@ -99,23 +99,14 @@ export class View {
     g.fillStyle = '#1b2340';
     g.fillRect(0, 0, CAMP_W, CAMP_H);
     const put = (x: number, y: number, dx: number, dy: number): void => g.drawImage(src, x * CELL, y * CELL, CELL, CELL, dx, dy, CELL, CELL);
-    for (let k = 0; k < 5; k++) for (let i = 0; i < 13; i++) put(1 + i, 1 + 3 * k, i * CELL, HEAD + k * CELL);
-    if (this.game.scene === 'skills') {
-      // 行の間がないので、折り返した技は縮めて1行に収める
-      for (const { x, y, n } of this.game.skillRows) {
-        if (n <= SKILL_COLS) continue;
-        const w = this.skillW(n), top = HEAD + ((y - 1) / 3) * CELL;
-        g.fillRect(x * CELL, top, SKILL_COLS * CELL, CELL);
-        for (let k = 0; k < n; k++) g.drawImage(src, (x + 1 + (k % SKILL_COLS)) * CELL, (y + Math.floor(k / SKILL_COLS)) * CELL, CELL, CELL, x * CELL + k * w, top + (CELL - w) / 2, w, w);
-      }
-      return;
-    }
+    for (let k = 0; k < 5; k++) for (let i = 0; i < 13; i++) put(1 + i, 1 + 3 * k, i * CELL, this.rowsY + k * CELL);
+    if (this.game.scene === 'skills') return;
     for (let y = 1; y <= 14; y++) for (let i = 0; i < 6; i++) put(14 + i, y, (i + (y % 2 ? 0 : 7)) * CELL, STORE_Y + ((y - 1) >> 1) * CELL);
   }
   /** 小さい画面のキャンプで、マスを描く場所 */
   private packedAt({ x, y }: Point): Point | null {
     if (x >= 14) return y >= 1 ? { x: (x - 14 + (y % 2 ? 0 : 7)) * CELL, y: STORE_Y + ((y - 1) >> 1) * CELL } : null;
-    return x >= 1 && y % 3 === 1 ? { x: (x - 1) * CELL, y: HEAD + ((y - 1) / 3) * CELL } : null;
+    return x >= 1 && y % 3 === 1 ? { x: (x - 1) * CELL, y: this.rowsY + ((y - 1) / 3) * CELL } : null;
   }
   /** 掴んでいるものを、影を付けて浮かせて描く。描いた場所の左上を返す */
   private drawHeld(): Point | null {
@@ -163,16 +154,15 @@ export class View {
     g.setTransform(s, 0, 0, s, -r.x * s, -r.y * s);
     g.imageSmoothingEnabled = false;
 
-    if (this.isPacked) {
+    if (game.scene === 'skills') this.drawTabs(g);
+    if (this.isPacked && game.scene === 'camp') {
       g.fillStyle = '#fff';
       g.font = '12px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
       g.textBaseline = 'middle';
       g.fillText('レギュラー', 4, HEAD / 2 + 1);
       g.fillText('補欠', 7 * CELL + 4, HEAD / 2 + 1);
-      if (game.scene === 'camp') {
-        g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
-        g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
-      }
+      g.fillText('倉庫', 4, STORE_Y - HEAD / 2 + 1);
+      g.fillText('▼ 右下の赤枠はごみ箱', 7 * CELL + 4, STORE_Y - HEAD / 2 + 1);
       // 浮かせたものが見出しの文字に隠れないように、上から重ねる
       if (held) {
         g.imageSmoothingEnabled = true;
@@ -198,6 +188,24 @@ export class View {
     }
     if (game.white > 0) { g.fillStyle = `rgba(255,255,255,${game.white})`; g.fillRect(r.x, r.y, r.w, r.h); }
     if (this.compact) this.drawInfo();
+  }
+
+  /** 技リストのタブ。開いているほうを明るくする */
+  private drawTabs(g: G): void {
+    const { skillTab, cursor } = this.game, w = TAB_COLS * CELL, h = this.isPacked ? TAB_H : CELL, left = this.isPacked ? 0 : CELL;
+    g.save();
+    g.font = `${this.isPacked ? 16 : 14}px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    SKILL_TABS.forEach((label, i) => {
+      const x = left + i * w, on = i === skillTab;
+      g.fillStyle = on ? '#ffd84a' : '#3a4670';
+      g.fillRect(x + 1, on ? 2 : 6, w - 2, h - (on ? 2 : 6));
+      if (!this.compact && skillTabAt(cursor) === i) { g.strokeStyle = '#00f'; g.lineWidth = 2; g.strokeRect(x + 2, on ? 3 : 7, w - 4, h - (on ? 4 : 8)); }
+      g.fillStyle = on ? '#1b2340' : '#fff';
+      g.fillText(label, x + w / 2, h / 2 + 2);
+    });
+    g.restore();
   }
 
   private panel(g: G, p: Panel, x = p.x, y = p.y): void {

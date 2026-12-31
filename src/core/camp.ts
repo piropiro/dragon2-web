@@ -198,7 +198,8 @@ export class Camp {
         if (this.equip.search(p.x + 1, p.y)) { this.warn('武器を外して下さい'); return; }
         ctx.V.set(1, 0, p.x, p.y, FIXED);
         this.put(p, b);
-        this.equip.equip(b);
+        // 原作は職業のほうを計算していて、キャラを選び直すまで前の職業の武器しか持てない
+        this.equip.equip(ctx.freeJob ? owner : b);
       } else this.put(p, b);
       return;
     }
@@ -209,7 +210,7 @@ export class Camp {
   private fits(owner: Body, b: Body): boolean {
     const a = ctx.attacks[owner.atk[0]].attackN1, n = ctx.attacks[b.atk[0]].attackN1;
     if (a === 0 || n === 0) return true;
-    if (b.kind === 'CLASS' && weaponGroup(a) !== weaponGroup(n)) { this.warn('武器系統が違うので転職できません'); return false; }
+    if (b.kind === 'CLASS' && !ctx.freeJob && weaponGroup(a) !== weaponGroup(n)) { this.warn('武器系統が違うので転職できません'); return false; }
     if (b.kind === 'WEPON' && a !== n) { this.warn('装備できません'); return false; }
     return true;
   }

@@ -3,6 +3,8 @@ import './material';
 import './half';
 import './dragon';
 import './wave';
+import './job';
+import './own';
 import './card';
 import './camp';
 import './battle';

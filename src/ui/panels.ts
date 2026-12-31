@@ -1,3 +1,4 @@
+import { skillList } from '../core/equip';
 import { ATTR_TEXT, Attr, Body, GameColor, MOVE_TYPES, Point, idiv, mid } from '../core/types';
 import { ctx, isSleeping } from '../core/context';
 import type { Attack } from '../core/attack';
@@ -187,7 +188,7 @@ export class StatusPanel extends StatusBase {
         break;
       }
       case 'skills':
-        b.atk.filter((n) => n !== 0).slice(0, 4).forEach((n, i) => this.line(g, ctx.attacks[n].name, 0, i));
+        skillList(b).slice(0, 4).forEach((n, i) => this.line(g, ctx.attacks[n].name, 0, i));
         break;
       case 'types': this.drawTypes(g, b); break;
       case 'attack': this.drawAttack(g, this.attack!); break;

@@ -34,6 +34,26 @@ export function splitMaterials(bodies: Body[]): void {
   }
 }
 
+/** 固有技の枠。atk は 0 基本 / 1 武器 / 2 防具 / 3・4 職業 / 5 小物 / 6 マテリアル / 7・8 固有 */
+const OWN = 7, SKILL_SLOTS = 9;
+/**
+ * 仲間が初めから持っている技を固有の枠へ移し、職業の技を覚えても消えないようにする。
+ * すでに消えていた固有技は、仲間になる前のデータ（sources）から戻す。何度呼んでも結果は同じ
+ */
+export function keepOwnSkills(bodies: Body[], sources: Body[]): void {
+  const same = (a: Body, b: Body): boolean => (['HERO', 'SISTER'] as const).some((t) => a.attrList.includes(t) && b.attrList.includes(t)) || (a.name === b.name && a.img === b.img);
+  for (const b of bodies) {
+    if (b.kind !== 'CHARA' || b.atk.length >= SKILL_SLOTS) continue;
+    const found = sources.filter((s) => s.kind === 'CHARA' && same(s, b)).map((s) => [s.atk[3], s.atk[4]].filter((n) => n !== 0));
+    // 同じ名前でも固有技が違うことがあるので、今持っている技と合うものを優先する
+    const own = found.find((l) => l.some((n) => n === b.atk[3] || n === b.atk[4])) ?? found[0] ?? [];
+    const job = [b.atk[3], b.atk[4]].filter((n) => n !== 0 && !own.includes(n));
+    b.atk = [b.atk[0], b.atk[1], b.atk[2], job[0] ?? 0, job[1] ?? 0, b.atk[5], b.atk[6] ?? 0, own[0] ?? 0, own[1] ?? 0];
+  }
+}
+/** 一覧に出す技。固有技を基本の技のすぐ後に並べる */
+export const skillList = (b: Body): number[] => [b.atk[0], ...b.atk.slice(OWN), ...b.atk.slice(1, OWN)].filter((n) => n !== 0);
+
 /** 直す前に手に入れたドラゴンキラーの「竜斬り」を、武器の技として覚えられる場所へ移す */
 export function fixDragonKiller(bodies: Body[]): void {
   for (const b of bodies) if (b.kind === 'WEPON' && b.atk[1] === 0 && b.atk[3] !== 0) { b.atk[1] = b.atk[3]; b.atk[3] = 0; }
@@ -129,7 +149,7 @@ export class Equip {
     learned[2] = take(2, armor, 0, 100);
     learned[5] = take(5, item, 0, 100);
     if (ctx.materialSlot) learned[6] = take(6, material, 0, 100);
-    if (job && job.atk[1] !== 0 && job.atk[1] !== b.atk[3] && job.atk[1] !== b.atk[4]) {
+    if (job && job.atk[1] !== 0 && job.atk[1] !== b.atk[3] && job.atk[1] !== b.atk[4] && !b.atk.includes(job.atk[1], OWN)) {
       if (b.atk[3] === 0) learned[3] = take(3, job, 1, 200);
       else {
         const old = b.atk[4];

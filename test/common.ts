@@ -42,9 +42,12 @@ const ORIGINAL: Record<string, Record<string, unknown>> = {
   マジックガード: { attrList: [], hit: 2, hitMax: 20, mis: 2, misMax: 20 },
   ドラゴンローブ: { atk: [17, 0, 0, 0, 0, 0], str: 3, strMax: 30, def: 2, defMax: 20, mst: 3, mstMax: 30, mdf: 2, mdfMax: 20, hit: 3, hitMax: 30, mis: 2, misMax: 20 },
   聖なる盾: { attrList: ['UNDEAD_KILLER'] },
+  炎獣のマント: { atk: [17, 0, 0, 0, 0, 0] },
+  スノードロップ: { atk: [47, 0, 0, 0, 0, 0], attrList: ['ICE_50', 'FIRE_200'] },
   デスサイズ: { str: 10, strMax: 100, mst: 10, mstMax: 100 },
   ガントレット: { def: 2, defMax: 20, mdf: 2, mdfMax: 20 },
   油玉: { attrList: ['FIRE_200'] },
+  カーバンクル: { attrList: ['ICE_50'] },
   ゴールドクロス: { attrList: ['THUNDER_200', 'SWORD_50'] },
 };
 const original = (d: Record<string, unknown>): Record<string, unknown> => ({

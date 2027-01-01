@@ -291,7 +291,7 @@ export class StatusPanel extends StatusBase {
 
 function effectName(a: Attack, b: Body): string {
   let s = 'NO EFFECT';
-  const names = { REFRESH: 'REFRESH', OIL: 'OIL', ATTACK_UP: 'ATTACK', GUARD_UP: 'GUARD', GUARD_DOWN: 'BREAK', UPPER: 'UP', CHOP: 'DOWN', WET: 'CLOSE',
+  const names = { REFRESH: 'REFRESH', CURE: 'CURE', OIL: 'OIL', ATTACK_UP: 'ATTACK', GUARD_UP: 'GUARD', GUARD_DOWN: 'BREAK', UPPER: 'UP', CHOP: 'DOWN', WET: 'CLOSE',
     POISON: 'POISON', SLEEP: 'SLEEP', CHARM: 'CHARM', CRITICAL: 'FINISH', DEATH: 'DEATH' } as const;
   for (const [e, n] of Object.entries(names)) if (a.isPossible(b, e as keyof typeof names)) s = n;
   return (s === 'SLEEP' || s === 'CHARM') && b.isType('S_LOCK') ? 'LOCK' : s;

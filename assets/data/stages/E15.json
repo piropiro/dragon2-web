@@ -698,7 +698,7 @@
 	},
 	{
 		"alive": true,
-		"atk": [17, 0, 0, 0, 0, 0],
+		"atk": [0, 0, 0, 0, 0, 0],
 		"attrList": [
 			"FIRE_0",
 			"ANTI_CHARM"

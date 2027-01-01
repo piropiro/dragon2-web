@@ -130,7 +130,7 @@ export class Attack {
     const same = b.color === ba.color;
     if (this.isEffect('NO_ATTACK')) {
       if (this.isEffect('REGENE') !== same) return false;
-      return (['CRITICAL', 'DEATH', 'SLEEP', 'CHARM', 'POISON', 'WET', 'ATTACK_UP', 'GUARD_UP', 'UPPER', 'CHOP', 'REFRESH', 'OIL'] as const)
+      return (['CRITICAL', 'DEATH', 'SLEEP', 'CHARM', 'POISON', 'WET', 'ATTACK_UP', 'GUARD_UP', 'UPPER', 'CHOP', 'REFRESH', 'OIL', 'CURE'] as const)
         .some((e) => this.isPossible(b, e));
     }
     if (b.isType('CHARM')) return true;
@@ -257,6 +257,7 @@ export class Attack {
   /** 追加効果が相手に通るか */
   isPossible(b: Body, e: AttackEffect): boolean {
     const ba = this.ba, t = (x: Attr) => b.isType(x);
+    if (e === 'CURE') return this.isEffect(e) && ailments(b).length > 0;
     // 防御低下だけは、全部無効の相手にも効く
     if (!this.isEffect(e) || (t('ANTI_ALL') && e !== 'GUARD_DOWN')) return false;
     if (e === 'CRITICAL' || e === 'DEATH') {
@@ -423,8 +424,15 @@ export class Attack {
     }
     if (this.isPossible(b, 'UPPER')) await swap(8, 'SORA', 'RIKU');
     if (this.isPossible(b, 'CHOP')) await swap(9, 'RIKU', 'SORA');
+    if (this.isPossible(b, 'CURE')) {
+      for (const a of ailments(b)) b.setTypeState(a, false);
+      V.set(5, 0, b.x, b.y, b.isType('GUARD_UP') ? 5 : b.isType('ATTACK_UP') ? 4 : b.isType('HEAL') ? 7 : 0);
+      await uw.setAnime(1, -1, p, p);
+    }
     if (this.isPossible(b, 'REFRESH')) { V.set(3, 0, b.x, b.y, 0); await uw.setAnime(1, -1, p, p); }
   }
 }
 
+/** かかっている状態異常 */
+const ailments = (b: Body): Attr[] => ([ctx.sleeping, 'CHARM', 'POISON', 'CLOSE', 'OIL', 'GUARD_DOWN'] as Attr[]).filter((a) => b.isType(a));
 const pt = (b: Body): Point => ({ x: b.x, y: b.y });

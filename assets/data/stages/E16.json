@@ -541,10 +541,9 @@
 	},
 	{
 		"alive": true,
-		"atk": [47, 0, 0, 0, 0, 0],
+		"atk": [140, 0, 0, 0, 0, 0],
 		"attrList": [
-			"ICE_50",
-			"FIRE_200"
+			"ICE_50"
 		],
 		"attrSet": null,
 		"color": "RED",

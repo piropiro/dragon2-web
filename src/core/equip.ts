@@ -15,7 +15,7 @@ export const slotCount = (): number => (ctx.materialSlot ? 5 : 4);
 /** 固有技の枠。atk は 0 基本 / 1 武器 / 2 防具 / 3・4 職業 / 5 小物 / 6 マテリアル / 7・8 固有 */
 const OWN = 7, SKILL_SLOTS = 9;
 /** 敵のときは使わず、仲間になると覚える固有技 */
-const JOIN_SKILLS: Record<string, number> = { シルク: 63, ヒツジ: 136, レオナ: 137, アムリタ: 139 }; // ギガスラッシュ、夢見の矢、紅蓮突き、ヒールレイン
+const JOIN_SKILLS: Record<string, number> = { シルク: 63, ヒツジ: 136, レオナ: 137, アムリタ: 139, エンジェル: 141 }; // ギガスラッシュ、夢見の矢、紅蓮突き、ヒールレイン、浄化の光
 /** 仲間になったキャラの技を固有の枠へ移し、職業の技を覚えても消えないようにする。移し終えたキャラは変えない */
 export function keepOwnSkills(bodies: Body[]): void {
   for (const b of bodies) {

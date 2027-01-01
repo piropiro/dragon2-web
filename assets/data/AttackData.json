@@ -2787,5 +2787,46 @@
 		"labelColor": "SKY",
 		"name": "ヒールレイン",
 		"targetType": "ALL_2"
+	},
+	{
+		"animeId": "none",
+		"animeN1": 10,
+		"animeType": "SINGLE",
+		"attackN1": 7,
+		"damageType": "MAGIC",
+		"effect": [
+			"COUNTER_ONLY",
+			"ICE",
+			"SLEEP"
+		],
+		"energyCost": 2,
+		"energyType": "MST",
+		"id": "none",
+		"image": "waza_magic.png",
+		"label": "氷花",
+		"labelColor": "BLUE",
+		"name": "氷の花",
+		"targetType": "SINGLE_1"
+	},
+	{
+		"animeId": "none",
+		"animeN1": 4,
+		"animeType": "ALL",
+		"attackN1": 7,
+		"damageType": "NONE",
+		"effect": [
+			"CURE",
+			"NO_ATTACK",
+			"REGENE",
+			"HICHU"
+		],
+		"energyCost": 3,
+		"energyType": "MST",
+		"id": "none",
+		"image": "waza_magic.png",
+		"label": "浄化",
+		"labelColor": "YELLOW",
+		"name": "浄化の光",
+		"targetType": "ALL_2"
 	}
 ]

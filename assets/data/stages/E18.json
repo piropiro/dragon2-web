@@ -459,9 +459,7 @@
 	{
 		"alive": true,
 		"atk": [102, 0, 0, 0, 0, 0],
-		"attrList": [
-			"ICE_50"
-		],
+		"attrList": [],
 		"attrSet": null,
 		"color": "GREEN",
 		"def": 0,

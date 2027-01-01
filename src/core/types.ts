@@ -53,7 +53,7 @@ export type AttackEffect =
   | 'DAMAGE_200' | 'DAMAGE_300' | 'HICHU' | 'TAME' | 'COUNTER_ABLE' | 'COMBO' | 'FIRE' | 'ICE' | 'THUNDER'
   | 'SORA_200' | 'DRAGON_200' | 'COUNTER_ONLY' | 'REGENE' | 'CRITICAL' | 'DEATH' | 'SLEEP' | 'POISON' | 'WET'
   | 'CHARM' | 'ATTACK_UP' | 'GUARD_UP' | 'NO_ATTACK' | 'REFRESH' | 'HIT_4' | 'MISS_4' | 'UPPER' | 'CHOP' | 'HEAL'
-  | 'RIKU_0' | 'MIZU_0' | 'DAMAGE_150' | 'UNDEAD_200' | 'OIL' | 'RIKU_150' | 'MIZU_200' | 'MIZU_100' | 'HIT_12' | 'GUARD_DOWN';
+  | 'RIKU_0' | 'MIZU_0' | 'DAMAGE_150' | 'UNDEAD_200' | 'OIL' | 'RIKU_150' | 'MIZU_200' | 'MIZU_100' | 'HIT_12' | 'GUARD_DOWN' | 'CURE';
 
 export interface AttackData {
   name: string; label: string; labelColor: GameColor; effect: AttackEffect[];

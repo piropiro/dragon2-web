@@ -1,5 +1,5 @@
 // @ts-nocheck
-// ソードマスターの固有技がどのステージでも同じことと、シルク・ヒツジ・レオナ・アムリタが仲間になると固有技を覚えることを確かめる
+// ソードマスターの固有技がどのステージでも同じことと、シルク・ヒツジ・レオナ・アムリタ・エンジェルが仲間になると固有技を覚えることを確かめる
 import assert from 'node:assert/strict';
 import { attackData } from './common';
 import attacks from '../assets/data/AttackData.json';
@@ -97,6 +97,37 @@ ctx.walkFrom = stay;
 let showers = 0;
 while (shower.hasEnergy()) { shower.useEnergy(); showers++; }
 assert.equal(showers, 4);
+// 浄化の光: 2マス以内の、状態異常にかかった味方だけを治す。エンジェルが仲間になると、ホーリーランスに加えて覚える
+const purify = id('浄化の光'), angel = find('エンジェル')[0];
+assert.ok(!angel.atk.includes(purify), '敵のエンジェルは使わない');
+assert.deepEqual(camp(place(angel)).atk.slice(7), [id('ホーリーランス'), purify]);
+const light = attack(purify, angel), BAD = ['SLEEP', 'CHARM', 'POISON', 'CLOSE', 'OIL', 'GUARD_DOWN'];
+const sick = (color, ...a) => { const b = unit({ color }); for (const t of a) b.setTypeState(t, true); return b; };
+for (const t of BAD) assert.deepEqual([light.isTarget(sick('BLUE', t)), light.isTarget(sick('RED', t))], [true, false], t);
+assert.equal(light.isTarget(sick('BLUE', 'GUARD_DOWN', 'ANTI_ALL')), true, '全部無効でも防御低下は治る');
+assert.equal(light.isTarget(sick('BLUE', 'ATTACK_UP', 'HEAL')), false, '異常がなければ対象にしない');
+const ill = sick('BLUE', ...BAD, 'GUARD_UP', 'HEAL'), icons = [], [oldV, oldUw] = [ctx.V, ctx.uw];
+ctx.V = { get: () => 0, set: (...a) => icons.push(a) };
+ctx.uw = { setAnime: async () => {} };
+light.addEffects(ill).then(() => {
+  assert.deepEqual([...BAD, 'GUARD_UP', 'HEAL'].map((t) => ill.isType(t)), [false, false, false, false, false, false, true, true]);
+  assert.deepEqual(icons, [[5, 0, ill.x, ill.y, 5]]);
+});
+[ctx.V, ctx.uw] = [oldV, oldUw];
+// 氷の花: スノードロップで覚える。隣から攻撃されたときだけ使い、氷の魔法で反撃して眠らせる
+const flower = id('氷の花'), drop = all().find((b) => b.name === 'スノードロップ');
+const wearer = place(find('レオナ')[0]);
+const wear = (exp) => { new Equip([wearer, Object.assign(drop, { x: 5, y: 1, color: 'GREEN', exp })]).equip(wearer); return wearer.atk.includes(flower); };
+assert.deepEqual([wear(99), wear(100)], [false, true]);
+const bloom = attack(flower), ice = attack(id('アイスボール'));
+assert.equal(bloom.total(unit()), ice.total(unit()));
+assert.equal(bloom.total(unit({}, ['ICE_200'])), ice.total(unit()) * 2);
+assert.deepEqual([bloom.isPossible(unit(), 'SLEEP'), bloom.isPossible(unit({ mdfMax: 110 }), 'SLEEP')], [true, false]);
+assert.equal(bloom.isAlive(true), false, '自分からは使えない');
+const near = ctx.V;
+ctx.V = { get: () => 1 };
+assert.deepEqual([bloom.isCounterable(unit(), true), bloom.isCounterable(unit(), false)], [true, false]);
+ctx.V = near;
 // 消費: 命中1と魔法2。足りないと使えない
 for (const [n, k, max, cost] of [[dream, 'hit', 'hitMax', 1], [thrust, 'mst', 'mstMax', 2]]) {
   const b = unit(), a = attack(n, b), before = b[k];

@@ -1,7 +1,9 @@
 // @ts-nocheck
 // 原作（Java）と同じ乱数で自動対戦し、全ユニットの状態の記録が一致するかを確かめる。
 // 期待値は原作のクラスを test/original/Sim.java で動かした記録のハッシュ。
+import assert from 'node:assert/strict';
 import { check, attackData, bodies, rows } from './common';
+import { STAGES } from '../src/ui/stages';
 import { ctx, UnitWorks, isSleeping } from '../src/core/context';
 import { Body, Point } from '../src/core/types';
 import { UnitMap } from '../src/core/unitmap';
@@ -44,3 +46,20 @@ for (let stage = 1; stage <= 27; stage++) for (let sd = 0; sd < 4; sd++) {
     for (const b of [...ctx.charas]) if (isAuto(b)) { await enemyMove(b); dump('E ' + b.name); } }
   check('battle', `${stage}/${sd}`, out);
 }
+// 原作との比較ではなく、今のデータの確認。ステージ C のヒツジは軽歩でも、浅瀬に囲まれた島から動かない
+const moves = async (o) => {
+  let n = 0;
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) for (turn of [1, 30]) {
+    const sheep = Object.assign(Body.from(STAGES[2].enemies[0]), o), foe = bodies('init').find((b) => b.kind === 'CHARA');
+    if ((x === 9 && y === 8) || rows(3)[y][x] === 5) continue;
+    const v = (ctx.V = new UnitMap(6, 20, 15)); v.load(0, 0, rows(3));
+    Object.assign(foe, { x, y, color: 'BLUE' }); ctx.charas = [sheep, foe];
+    for (const b of ctx.charas) { b.setMax(); b.newType(); }
+    await enemyMove(sheep);
+    if (sheep.x !== 9 || sheep.y !== 8) n++;
+  }
+  return n;
+};
+assert.equal(await moves({}), 0);
+assert.ok((await moves({ range: 6, limitTurn: 0 })) > 0);
+console.log('sheep: OK');

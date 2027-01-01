@@ -55,9 +55,9 @@ const original = (d: Record<string, unknown>): Record<string, unknown> => ({
 });
 /** ステージ G のソードマスターの技は、F と同じものに変えてある。比較のために元へ戻す */
 const gigaSlash = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ソードマスター' ? { ...d, atk: [19, 0, 0, 63, 0, 0] } : d);
-/** ヒツジは移動を軽くし、ステージ C・E では魔法も足してある。比較のために元へ戻す */
+/** ヒツジは移動を軽くし、ステージ C・E では魔法も足し、C では島から動かないようにしてある。比較のために元へ戻す */
 const slow = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...d, moveType: 'HEAVY', moveStep: 4 } : d);
-const sheep = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...slow(d), mst: 0, mstMax: 0 } : d);
+const sheep = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...slow(d), mst: 0, mstMax: 0, range: 6, limitTurn: 0 } : d);
 /** ステージ T のウィッチの技は、魔法とメルトダウンに変えてある。比較のために大魔法と誘惑の鞭へ戻す */
 const witch = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ウィッチ' ? { ...d, atk: [10, 0, 0, 53, 0, 0] } : d);
 /** ステージ M〜O の仲間の、変えた能力の元の値。比較のために戻す */

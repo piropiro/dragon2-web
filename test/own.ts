@@ -20,7 +20,7 @@ const names = new Set();
 for (const s of sources) {
   if (s.kind !== 'CHARA' || names.has(s.name + s.atk[3]) || !(s.attrList.includes('ASK') || s.attrList.includes('TALKABLE'))) continue;
   names.add(s.name + s.atk[3]);
-  if (['シルク', 'ヒツジ', 'レオナ'].includes(s.name)) continue; // 仲間になると技を覚える3人は join.ts で確かめる
+  if (['シルク', 'ヒツジ', 'レオナ', 'アムリタ'].includes(s.name)) continue; // 仲間になると技を覚える4人は join.ts で確かめる
   const mine = [s.atk[3], s.atk[4]].filter(Boolean);
   const b = place(all().find((c) => c.name === s.name && c.kind === 'CHARA' && c.atk[3] === s.atk[3]));
   if (b.attrList.includes('HERO')) b.name = 'アレン';

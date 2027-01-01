@@ -1,5 +1,5 @@
 // @ts-nocheck
-// ソードマスターの固有技がどのステージでも同じことと、シルク・ヒツジ・レオナが仲間になると固有技を覚えることを確かめる
+// ソードマスターの固有技がどのステージでも同じことと、シルク・ヒツジ・レオナ・アムリタが仲間になると固有技を覚えることを確かめる
 import assert from 'node:assert/strict';
 import { attackData } from './common';
 import attacks from '../assets/data/AttackData.json';
@@ -80,6 +80,23 @@ for (const [name, tackle, element] of [['イフリート', 'フレイムタッ�
   a.ba = unit({ defMax: 0 });
   assert.equal(a.hasEnergy(), false);
 }
+// ヒールレイン: 自分の魔法と同じ量だけ、2マス以内の傷ついた味方を回復する。アムリタが仲間になると、サンダーボルトに加えて覚える
+const rain = id('ヒールレイン'), amrita = find('アムリタ')[0];
+assert.ok(!amrita.atk.includes(rain), '敵のアムリタは使わない');
+assert.deepEqual(camp(place(amrita)).atk.slice(7), [id('サンダーボルト'), rain]);
+assert.equal(attackData[rain].targetType, 'ALL_2');
+const shower = attack(rain, amrita), hurt = (o = {}, attrs = []) => Object.assign(unit({ color: 'BLUE', ...o }, attrs), { hp: 10 });
+assert.equal(shower.total(hurt()), -18);
+assert.equal(shower.total(hurt({}, ['MAGIC_50'])), -18, '魔法半減でも回復は減らない');
+assert.deepEqual([hurt(), unit({ color: 'BLUE' }), hurt({ color: 'RED' }), hurt({ color: 'RED' }, ['UNDEAD']), hurt({}, ['UNDEAD'])].map((b) => shower.isTarget(b)), [true, false, false, true, false]);
+// 移動した後は使えない
+const stay = ctx.walkFrom;
+shower.best = hurt();
+for (const [x, ok] of [[1, true], [2, false]]) { ctx.walkFrom = { x, y: 1 }; assert.equal(shower.isAlive(true), ok); }
+ctx.walkFrom = stay;
+let showers = 0;
+while (shower.hasEnergy()) { shower.useEnergy(); showers++; }
+assert.equal(showers, 4);
 // 消費: 命中1と魔法2。足りないと使えない
 for (const [n, k, max, cost] of [[dream, 'hit', 'hitMax', 1], [thrust, 'mst', 'mstMax', 2]]) {
   const b = unit(), a = attack(n, b), before = b[k];

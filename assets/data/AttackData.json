@@ -2766,5 +2766,25 @@
 		"labelColor": "YELLOW",
 		"name": "メルトダウン",
 		"targetType": "SPREAD"
+	},
+	{
+		"animeId": "none",
+		"animeN1": 4,
+		"animeType": "ALL",
+		"attackN1": 7,
+		"damageType": "MAGIC_ALL",
+		"effect": [
+			"REGENE",
+			"HICHU",
+			"TAME"
+		],
+		"energyCost": 4,
+		"energyType": "MST",
+		"id": "none",
+		"image": "waza_magic.png",
+		"label": "治癒",
+		"labelColor": "SKY",
+		"name": "ヒールレイン",
+		"targetType": "ALL_2"
 	}
 ]

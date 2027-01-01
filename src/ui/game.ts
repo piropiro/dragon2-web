@@ -8,7 +8,7 @@ import { AnimeData, AttackData, Body, GameColor, Point } from '../core/types';
 import { UnitWorks, ctx, isSleeping } from '../core/context';
 import { UnitMap } from '../core/unitmap';
 import { Attack } from '../core/attack';
-import { Equip, keepOwnSkills, randomizeEnemies } from '../core/equip';
+import { Equip, keepOwnSkills, setupEnemies } from '../core/equip';
 import { Material, Summon, Treasure } from '../core/field';
 import { enemyMove, isAuto } from '../core/enemy';
 import { turnChange } from '../core/turn';
@@ -252,7 +252,7 @@ export class Game implements UnitWorks, CampView {
     this.turn = 0;
     const players = this.equip.getPlayers();
     const enemies = makeBodies(stage.enemies);
-    randomizeEnemies(enemies, this.progress.enemyLevelAt(map));
+    setupEnemies(enemies, this.progress.enemyLevelAt(map));
     if (reverse) for (const b of enemies) {
       b.x = 19 - b.x; b.y = 14 - b.y;
       if (b.goalX !== 0 || b.goalY !== 0) { b.goalX = 19 - b.goalX; b.goalY = 14 - b.goalY; }

@@ -220,14 +220,17 @@ export function restrict(b: Body): void {
   for (const s of STATS) b[max(s)] = Math.min(9999, b[max(s)]);
 }
 
-/** 敵の能力に個体差を付ける（VPanel.java の randomize）。level は周回数で、1周ごとに約1.5倍 */
-export function randomizeEnemies(enemies: Body[], level = 0): void {
+/**
+ * 配置するキャラとアイテムの能力を決める（VPanel.java の randomize）。level は周回数で、1周ごとに約1.5倍。
+ * 原作は乱数で個体差を付けるので、原作との比較テストでだけ vary を渡す
+ */
+export function setupEnemies(enemies: Body[], level = 0, vary = (n: number): number => n): void {
   let j = 256;
   for (let k = level; k > 0; k--) j = Math.trunc(j * 1.5);
   for (const b of enemies) {
     if (b.level !== 0) b.level += level * 10;
     b.hpMax = idiv(b.hpMax * j, 256);
-    for (const s of STATS) if (b[max(s)] !== 0) b[max(s)] = Math.max(0, idiv(b[max(s)] * j, 256) + Luck.swing(10, b) + 5);
+    for (const s of STATS) b[max(s)] = vary(idiv(b[max(s)] * j, 256));
     restrict(b);
     b.setMax();
     b.newType();

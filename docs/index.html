@@ -677,7 +677,7 @@ class Game {
         this.turn = 0;
         const players = this.equip.getPlayers();
         const enemies = makeBodies(stage.enemies);
-        (0, equip_1.randomizeEnemies)(enemies, this.progress.enemyLevelAt(map));
+        (0, equip_1.setupEnemies)(enemies, this.progress.enemyLevelAt(map));
         if (reverse)
             for (const b of enemies) {
                 b.x = 19 - b.x;
@@ -1576,7 +1576,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Equip = exports.skillList = exports.slotCount = exports.isMaterial = void 0;
 exports.keepOwnSkills = keepOwnSkills;
 exports.restrict = restrict;
-exports.randomizeEnemies = randomizeEnemies;
+exports.setupEnemies = setupEnemies;
 const types_1 = require(72);
 const context_1 = require(73);
 const luck_1 = require(76);
@@ -1821,7 +1821,7 @@ function restrict(b) {
     for (const s of STATS)
         b[max(s)] = Math.min(9999, b[max(s)]);
 }
-function randomizeEnemies(enemies, level = 0) {
+function setupEnemies(enemies, level = 0, vary = (n) => n) {
     let j = 256;
     for (let k = level; k > 0; k--)
         j = Math.trunc(j * 1.5);
@@ -1830,8 +1830,7 @@ function randomizeEnemies(enemies, level = 0) {
             b.level += level * 10;
         b.hpMax = (0, types_1.idiv)(b.hpMax * j, 256);
         for (const s of STATS)
-            if (b[max(s)] !== 0)
-                b[max(s)] = Math.max(0, (0, types_1.idiv)(b[max(s)] * j, 256) + luck_1.Luck.swing(10, b) + 5);
+            b[max(s)] = vary((0, types_1.idiv)(b[max(s)] * j, 256));
         restrict(b);
         b.setMax();
         b.newType();

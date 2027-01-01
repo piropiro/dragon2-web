@@ -8,7 +8,7 @@ import { ctx, UnitWorks, isSleeping } from '../src/core/context';
 import { Body, Point } from '../src/core/types';
 import { UnitMap } from '../src/core/unitmap';
 import { JavaRandom, Luck } from '../src/core/luck';
-import { Equip, randomizeEnemies } from '../src/core/equip';
+import { Equip, setupEnemies } from '../src/core/equip';
 import { Material, Summon, Treasure } from '../src/core/field';
 import { turnChange } from '../src/core/turn';
 import { enemyMove, isAuto } from '../src/core/enemy';
@@ -33,7 +33,7 @@ for (let stage = 1; stage <= 27; stage++) for (let sd = 0; sd < 4; sd++) {
   const seed = stage * 1000 + sd, r = new JavaRandom(seed); Luck.setup(seed + 1); turn = 0;
   const v = (ctx.V = new UnitMap(6, 20, 15)); v.load(0, 0, rows(stage));
   blue = null; v.each((x, y) => { if (v.get(0, 0, x, y) === 17) blue = { x, y }; }); blue ??= { x: -1, y: -1 };
-  ctx.charas = []; eq = new Equip(bodies('init')); const pl = eq.getPlayers(), en = bodies('E' + pad(stage)); randomizeEnemies(en);
+  ctx.charas = []; eq = new Equip(bodies('init')); const pl = eq.getPlayers(), en = bodies('E' + pad(stage)); setupEnemies(en, 0, (n) => (n === 0 ? 0 : Math.max(0, n + Luck.swing(10) + 5)));
   tre = new Treasure(en); sum = new Summon(en); mat = new Material(); let c = 0;
   for (const b of bodies('E' + pad((stage % 27) + 1))) if (b.kind === 'CHARA' && c < 6) { c++; b.color = 'BLUE'; b.setMax(); b.newType(); b.setTypeState('SUMMON', false); b.goalX = b.goalY = 0; pl.push(b); }
   ctx.charas.push(...en); for (const b of en) if (b.isAlive) v.set(2, 0, b.x, b.y, b.img);
@@ -68,7 +68,7 @@ console.log('sheep: OK');
 const gains = async (n, name, at, own = []) => {
   turn = at; ctx.V = new UnitMap(6, 20, 15); ctx.V.load(0, 0, rows(n)); eq = new Equip(own);
   ctx.V.each((x, y) => { if (ctx.V.get(0, 0, x, y) === 17) blue = { x, y }; });
-  const list = STAGES[n - 1].enemies.map(Body.from); randomizeEnemies(list);
+  const list = STAGES[n - 1].enemies.map(Body.from); setupEnemies(list);
   const t = new Treasure(list);
   t.fromHolder(list.find((b) => b.name === name));
   await t.clearItem();
@@ -79,3 +79,9 @@ assert.deepEqual(await gains(5, '高速ねこ', 15), []);
 assert.deepEqual(await gains(1, 'ガイコツ剣士', 14), ['職：ファイター']);
 assert.deepEqual(await gains(1, 'ガイコツ剣士', 14, bodies('init')), []);
 console.log('reward: OK');
+// 配置するキャラとアイテムの能力は、乱数で変わらずデータどおりになる
+for (const { enemies } of STAGES) {
+  const list = enemies.map(Body.from); setupEnemies(list);
+  list.forEach((b, i) => { for (const s of ['str', 'def', 'mst', 'mdf', 'hit', 'mis']) assert.equal(b[s + 'Max'], enemies[i][s + 'Max'], `${b.name} ${s}`); });
+}
+console.log('fixed: OK');

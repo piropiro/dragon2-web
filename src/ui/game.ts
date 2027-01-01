@@ -8,7 +8,7 @@ import { AnimeData, AttackData, Body, GameColor, Point } from '../core/types';
 import { UnitWorks, ctx, isSleeping } from '../core/context';
 import { UnitMap } from '../core/unitmap';
 import { Attack } from '../core/attack';
-import { Equip, addJoinSkills, fixDragonKiller, fixSwordMaster, keepOwnSkills, randomizeEnemies, splitMaterials } from '../core/equip';
+import { Equip, addJoinSkills, fixDragonKiller, fixOwnSkills, keepOwnSkills, randomizeEnemies, splitMaterials } from '../core/equip';
 import { Material, Summon, Treasure } from '../core/field';
 import { enemyMove, isAuto } from '../core/enemy';
 import { turnChange } from '../core/turn';
@@ -171,7 +171,7 @@ export class Game implements UnitWorks, CampView {
   // ---- キャンプ ----
   campStart(): void {
     const V = ctx.V;
-    fixSwordMaster(this.equip.bodies);
+    fixOwnSkills(this.equip.bodies);
     keepOwnSkills(this.equip.bodies, makeBodies([...initData, ...STAGES.flatMap((s) => s.enemies as unknown[])]));
     addJoinSkills(this.equip.bodies);
     this.scene = 'camp';

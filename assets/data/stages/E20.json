@@ -435,7 +435,7 @@
 	},
 	{
 		"alive": true,
-		"atk": [10, 0, 0, 53, 0, 0],
+		"atk": [7, 0, 0, 138, 0, 0],
 		"attrList": [
 			"TALKABLE",
 			"ICE_50",

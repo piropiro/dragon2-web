@@ -51,10 +51,15 @@ export function keepOwnSkills(bodies: Body[], sources: Body[]): void {
     b.atk = [b.atk[0], b.atk[1], b.atk[2], job[0] ?? 0, job[1] ?? 0, b.atk[5], b.atk[6] ?? 0, own[0] ?? 0, own[1] ?? 0];
   }
 }
-const AIR_SLASH = 121, GIGA_SLASH = 63, DREAM_ARROW = 136, CRIMSON_THRUST = 137;
-/** 前に仲間にしたソードマスターの「ギガスラッシュ」を「空裂斬」にそろえる。keepOwnSkills より先に呼ぶ */
-export function fixSwordMaster(bodies: Body[]): void {
-  for (const b of bodies) if (b.kind === 'CHARA' && b.name === 'ソードマスター') b.atk = b.atk.map((n) => (n === GIGA_SLASH ? AIR_SLASH : n));
+const AIR_SLASH = 121, GIGA_SLASH = 63, DREAM_ARROW = 136, CRIMSON_THRUST = 137, CHARM_WHIP = 53, MELTDOWN = 138;
+/** 前に仲間にしたキャラの、差し替えた固有技。[前の技, 今の技] */
+const REPLACED: Record<string, [number, number]> = { ソードマスター: [GIGA_SLASH, AIR_SLASH], ウィッチ: [CHARM_WHIP, MELTDOWN] };
+/** 前に仲間にしたキャラの固有技を、今のものにそろえる。keepOwnSkills より先に呼ぶ */
+export function fixOwnSkills(bodies: Body[]): void {
+  for (const b of bodies) {
+    const c = b.kind === 'CHARA' ? REPLACED[b.name] : undefined;
+    if (c) b.atk = b.atk.map((n) => (n === c[0] ? c[1] : n));
+  }
 }
 /** 敵のときは使わず、仲間になると覚える固有技。keepOwnSkills の後に呼ぶ */
 const JOIN_SKILLS: Record<string, number> = { シルク: GIGA_SLASH, ヒツジ: DREAM_ARROW, レオナ: CRIMSON_THRUST };

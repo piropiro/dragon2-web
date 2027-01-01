@@ -2191,10 +2191,11 @@
 		"damageType": "SWORD",
 		"effect": [
 			"COUNTER_ABLE",
-			"FIRE"
+			"FIRE",
+			"DAMAGE_150"
 		],
-		"energyCost": 0,
-		"energyType": "NONE",
+		"energyCost": 1,
+		"energyType": "DEF",
 		"id": "none",
 		"image": "waza_body.png",
 		"label": "炎撃",
@@ -2210,10 +2211,11 @@
 		"damageType": "SWORD",
 		"effect": [
 			"COUNTER_ABLE",
-			"ICE"
+			"ICE",
+			"DAMAGE_150"
 		],
-		"energyCost": 0,
-		"energyType": "NONE",
+		"energyCost": 1,
+		"energyType": "DEF",
 		"id": "none",
 		"image": "waza_body.png",
 		"label": "氷撃",
@@ -2745,5 +2747,24 @@
 		"labelColor": "RED",
 		"name": "紅蓮突き",
 		"targetType": "LASER_2"
+	},
+	{
+		"animeId": "none",
+		"animeN1": 4,
+		"animeType": "ALL",
+		"attackN1": 7,
+		"damageType": "MAGIC",
+		"effect": [
+			"HIT_4",
+			"GUARD_DOWN"
+		],
+		"energyCost": 2,
+		"energyType": "MST",
+		"id": "none",
+		"image": "waza_magic.png",
+		"label": "溶解",
+		"labelColor": "YELLOW",
+		"name": "メルトダウン",
+		"targetType": "SPREAD"
 	}
 ]

@@ -1,5 +1,5 @@
 import { skillList } from '../core/equip';
-import { ATTR_TEXT, Attr, Body, GameColor, MOVE_TYPES, Point, idiv, mid } from '../core/types';
+import { ATTR_TEXT, Attr, Body, GameColor, MOVE_TYPES, Point, guard, idiv, mid } from '../core/types';
 import { ctx, isSleeping } from '../core/context';
 import type { Attack } from '../core/attack';
 import type { Material, Summon, Treasure } from '../core/field';
@@ -202,7 +202,7 @@ export class StatusPanel extends StatusBase {
     this.head(g, b, this.type !== 'skills' && this.type !== 'types', this.info.marks(b));
     switch (this.type) {
       case 'status':
-        this.value(g, '攻撃', b.str, 0, 1); this.value(g, '防御', b.def, 1, 1);
+        this.value(g, '攻撃', b.str, 0, 1); this.value(g, '防御', guard(b), 1, 1);
         this.value(g, '魔法', b.mst, 0, 2); this.value(g, '抵抗', b.mdf, 1, 2);
         this.value(g, '命中', b.hit, 0, 3); this.value(g, '回避', b.mis, 1, 3);
         break;
@@ -253,9 +253,9 @@ export class StatusPanel extends StatusBase {
   private drawTypes(g: G, b: Body): void {
     const list: Attr[] = ['BADITEM', 'MASTER', 'DRAGON', 'UNDEAD', 'DRAGON_KILLER', 'UNDEAD_KILLER', 'SWORD_50', 'MAGIC_50'];
     for (const e of ['FIRE', 'ICE', 'THUNDER'] as const) list.push(b.isType(`${e}_0`) ? `${e}_0` : b.isType(`${e}_200`) ? `${e}_200` : `${e}_50`);
-    if (b.isType('ANTI_ALL')) list.push('ANTI_ALL');
+    if (b.isType('ANTI_ALL')) list.push('ANTI_ALL', 'GUARD_DOWN');
     else list.push(...(b.isType('NKILL') ? ['NKILL'] : ['ANTI_CRITICAL', 'ANTI_DEATH']) as Attr[],
-      'ANTI_SLEEP', 'ANTI_POISON', 'ANTI_CHARM', 'POISON', 'HEAL', 'FLY_ABLE', 'SWIM_ABLE', 'LITE_WALK', 'MOVE_UP_1', 'MOVE_UP_2', 'MOVE_DOWN_1', 'S_LOCK');
+      'ANTI_SLEEP', 'ANTI_POISON', 'ANTI_CHARM', 'POISON', 'GUARD_DOWN', 'HEAL', 'FLY_ABLE', 'SWIM_ABLE', 'LITE_WALK', 'MOVE_UP_1', 'MOVE_UP_2', 'MOVE_DOWN_1', 'S_LOCK');
     const have = list.filter((a) => b.isType(a)).slice(0, 8);
     have.forEach((a, i) => this.line(g, ATTR_TEXT[a], idiv(i, 4), i % 4));
     if (have.length === 0) this.line(g, '特性なし', 0, 0);
@@ -291,7 +291,7 @@ export class StatusPanel extends StatusBase {
 
 function effectName(a: Attack, b: Body): string {
   let s = 'NO EFFECT';
-  const names = { REFRESH: 'REFRESH', OIL: 'OIL', ATTACK_UP: 'ATTACK', GUARD_UP: 'GUARD', UPPER: 'UP', CHOP: 'DOWN', WET: 'CLOSE',
+  const names = { REFRESH: 'REFRESH', OIL: 'OIL', ATTACK_UP: 'ATTACK', GUARD_UP: 'GUARD', GUARD_DOWN: 'BREAK', UPPER: 'UP', CHOP: 'DOWN', WET: 'CLOSE',
     POISON: 'POISON', SLEEP: 'SLEEP', CHARM: 'CHARM', CRITICAL: 'FINISH', DEATH: 'DEATH' } as const;
   for (const [e, n] of Object.entries(names)) if (a.isPossible(b, e as keyof typeof names)) s = n;
   return (s === 'SLEEP' || s === 'CHARM') && b.isType('S_LOCK') ? 'LOCK' : s;

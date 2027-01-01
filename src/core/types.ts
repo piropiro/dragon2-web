@@ -39,7 +39,7 @@ export const ATTR_TEXT = {
   TALKABLE: '会話可能', ASK: '説得可能', ANTI_ALL: '全部無効', ANTI_CRITICAL: '必殺無効',
   ANTI_DEATH: 'デス無効', NKILL: '即死無効', SLEEP: '睡眠', ANTI_SLEEP: '睡眠無効',
   POISON: '毒', ANTI_POISON: '毒無効', CLOSE: '封印', OIL: '油まみれ', CHARM: '魅了',
-  ANTI_CHARM: '魅了無効', HEAL: '自然治癒', ATTACK_UP: '攻撃態勢', GUARD_UP: '防御態勢',
+  ANTI_CHARM: '魅了無効', HEAL: '自然治癒', ATTACK_UP: '攻撃態勢', GUARD_UP: '防御態勢', GUARD_DOWN: '防御低下',
   S_WAIT: 'ウエイト', POWERUP: '強化', UNDEAD: '死霊', S_LOCK: 'ロック', SORA: '飛行', RIKU: '歩行',
   SUMMON: '召喚', DRAGON_KILLER: '竜退治', UNDEAD_KILLER: '死霊退治', MASTER: '魔物使い',
   SWORD_50: '剣斧半減', BADITEM: '劣化品', MAGIC_50: '魔法半減', FLY_ABLE: '飛行可能',
@@ -53,7 +53,7 @@ export type AttackEffect =
   | 'DAMAGE_200' | 'DAMAGE_300' | 'HICHU' | 'TAME' | 'COUNTER_ABLE' | 'COMBO' | 'FIRE' | 'ICE' | 'THUNDER'
   | 'SORA_200' | 'DRAGON_200' | 'COUNTER_ONLY' | 'REGENE' | 'CRITICAL' | 'DEATH' | 'SLEEP' | 'POISON' | 'WET'
   | 'CHARM' | 'ATTACK_UP' | 'GUARD_UP' | 'NO_ATTACK' | 'REFRESH' | 'HIT_4' | 'MISS_4' | 'UPPER' | 'CHOP' | 'HEAL'
-  | 'RIKU_0' | 'MIZU_0' | 'DAMAGE_150' | 'UNDEAD_200' | 'OIL' | 'RIKU_150' | 'MIZU_200' | 'MIZU_100' | 'HIT_12';
+  | 'RIKU_0' | 'MIZU_0' | 'DAMAGE_150' | 'UNDEAD_200' | 'OIL' | 'RIKU_150' | 'MIZU_200' | 'MIZU_100' | 'HIT_12' | 'GUARD_DOWN';
 
 export interface AttackData {
   name: string; label: string; labelColor: GameColor; effect: AttackEffect[];
@@ -75,6 +75,8 @@ export class Body {
   kind: BodyKind = 'CHARA';
   attrList: Attr[] = [];
   range = 0; scope = 0; limitTurn = 0; goalX = 0; goalY = 0; store = 0;
+  /** 「防御低下」で下がっている量。当たるたびに積み重なる */
+  guardLoss = 0;
   private attrs = new Set<Attr>();
 
   static from(src: Record<string, unknown>): Body {
@@ -102,6 +104,9 @@ export class Body {
   get isAlive(): boolean { return this.hp > 0; }
   get isPlayer(): boolean { return this.color === 'BLUE'; }
 }
+
+/** 物理攻撃を受けるときの防御。「防御低下」の間は下がる */
+export const guard = (b: Body): number => (b.isType('GUARD_DOWN') ? Math.max(0, b.def - b.guardLoss) : b.def);
 
 /** Java の int 割り算（0 方向への切り捨て） */
 export const idiv = (a: number, b: number): number => Math.trunc(a / b);

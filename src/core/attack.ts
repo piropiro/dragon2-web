@@ -1,4 +1,4 @@
-import { AttackData, AttackEffect, Attr, Body, Point, TARGET_TYPES, idiv, mid } from './types';
+import { AttackData, AttackEffect, Attr, Body, Point, TARGET_TYPES, guard, idiv, mid } from './types';
 import { ctx, isSleeping, isWalked, weaponGroup } from './context';
 import { LAND, getLand } from './walk';
 import { Luck } from './luck';
@@ -94,6 +94,7 @@ export class Attack {
         if (this.isPossible(b, 'SLEEP')) k += idiv(b.hp, 2);
       }
       if (this.isPossible(b, 'DEATH')) k += b.hp;
+      if (this.isPossible(b, 'GUARD_DOWN')) k += Math.min(guard(b), this.guardLoss());
       if ((type as number) === 1) k *= 2;
       if (b.color === this.ba.color) k = -k;
       if (this.ba.isType('CHARM')) k = -k;
@@ -161,7 +162,7 @@ export class Attack {
     const ba = this.ba, land = getLand(b);
     let k = 0, l = 0;
     switch (this.data.damageType) {
-      case 'SWORD': k = ba.str; l = b.def; break;
+      case 'SWORD': k = ba.str; l = guard(b); break;
       case 'MAGIC': k = ba.mst; l = b.mdf; break;
       case 'SWORD_ALL': k = ba.str; break;
       case 'MAGIC_ALL': k = ba.mst; break;
@@ -169,7 +170,7 @@ export class Attack {
     const mul = (cond: boolean, r: number): void => { if (cond) k = Math.trunc(k * r); };
     const ice = this.isEffect('ICE'), thunder = this.isEffect('THUNDER'), fire = this.isEffect('FIRE');
     if (ba.isType('ATTACK_UP')) k += idiv(ba.str + ba.mst, 4);
-    if (b.isType('GUARD_UP')) k -= idiv(b.def + b.mdf, 4);
+    if (b.isType('GUARD_UP')) k -= idiv(guard(b) + b.mdf, 4);
     mul(ice && isSleeping(b), 1.25);
     mul(thunder && b.isType('CHARM'), 1.25);
     mul(ice && b.isType('CLOSE'), 1.25);
@@ -250,10 +251,14 @@ export class Attack {
     return this.hitValue(b, false) + b.store > 16;
   }
 
+  /** 「防御低下」で下げる量。使う側の魔法の6分の1 */
+  private guardLoss(): number { return idiv(this.ba.mst, 6); }
+
   /** 追加効果が相手に通るか */
   isPossible(b: Body, e: AttackEffect): boolean {
     const ba = this.ba, t = (x: Attr) => b.isType(x);
-    if (!this.isEffect(e) || t('ANTI_ALL')) return false;
+    // 防御低下だけは、全部無効の相手にも効く
+    if (!this.isEffect(e) || (t('ANTI_ALL') && e !== 'GUARD_DOWN')) return false;
     if (e === 'CRITICAL' || e === 'DEATH') {
       if (t('NKILL') || ba.level < b.level || t('GUARD_UP')) return false;
     }
@@ -261,7 +266,7 @@ export class Attack {
       if (b.mdf * 2 >= ba.mst || t('GUARD_UP')) return false;
     }
     switch (e) {
-      case 'CRITICAL': return !t('ANTI_CRITICAL') && (t('POISON') || b.def < ba.str);
+      case 'CRITICAL': return !t('ANTI_CRITICAL') && (t('POISON') || guard(b) < ba.str);
       case 'DEATH':
         if (t('UNDEAD') || t('ANTI_DEATH')) return false;
         return t('POISON') || (b.mdf < ba.mst && b.hp <= idiv(b.hpMax * 3, 4));
@@ -272,6 +277,7 @@ export class Attack {
       case 'POISON': return !t('ANTI_POISON') && !t('POISON');
       case 'ATTACK_UP': return !t('ATTACK_UP');
       case 'GUARD_UP': return !t('GUARD_UP');
+      case 'GUARD_DOWN': return this.guardLoss() > 0 && guard(b) > 0 && !t('GUARD_UP');
       case 'UPPER': return getLand(b) !== LAND.SKY;
       case 'REFRESH': return ctx.V.get(3, 0, b.x, b.y) !== 0;
       default: return true;
@@ -410,6 +416,11 @@ export class Attack {
     if (this.isPossible(b, 'OIL')) await hold(10, 'OIL');
     if (this.isPossible(b, 'ATTACK_UP')) await hold(4, 'ATTACK_UP');
     if (this.isPossible(b, 'GUARD_UP')) await hold(5, 'GUARD_UP');
+    if (this.isPossible(b, 'GUARD_DOWN')) {
+      await show(13);
+      b.guardLoss = (b.isType('GUARD_DOWN') ? b.guardLoss : 0) + this.guardLoss();
+      b.setTypeState('GUARD_DOWN', true);
+    }
     if (this.isPossible(b, 'UPPER')) await swap(8, 'SORA', 'RIKU');
     if (this.isPossible(b, 'CHOP')) await swap(9, 'RIKU', 'SORA');
     if (this.isPossible(b, 'REFRESH')) { V.set(3, 0, b.x, b.y, 0); await uw.setAnime(1, -1, p, p); }

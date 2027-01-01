@@ -9,6 +9,7 @@ import './growth';
 import './own';
 import './join';
 import './aim';
+import './guard';
 import './card';
 import './camp';
 import './battle';

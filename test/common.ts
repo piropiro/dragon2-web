@@ -14,6 +14,8 @@ const ORIGINAL_EFFECT: Record<string, [string, string]> = { 金の斧: ['DAMAGE_
 export const AIMED = ['大魔法', 'アイスブレード', 'クリムゾンフレア', 'シャイニング', 'ポイズンストーム', 'ファイヤーリング', 'アイスリング', 'ファイヤーブレス', 'アイスブレス', 'ドラゴンブレス'];
 export const attackData = attacks.map((a) => {
   if (AIMED.includes(a.name)) return { ...a, effect: a.effect.map((e) => (e === 'HIT_4' ? 'HICHU' : e)) };
+  // タックルは威力1.5倍・防御を1消費に変えてある
+  if (['フレイムタックル', 'アイスタックル'].includes(a.name)) return { ...a, energyType: 'NONE', energyCost: 0, effect: a.effect.filter((e) => e !== 'DAMAGE_150') };
   const c = ORIGINAL_EFFECT[a.name];
   return c ? { ...a, energyCost: 2, effect: a.effect.map((e) => (e === c[0] ? c[1] : e)) } : a;
 });
@@ -50,7 +52,9 @@ const original = (d: Record<string, unknown>): Record<string, unknown> => ({
 const gigaSlash = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ソードマスター' ? { ...d, atk: [19, 0, 0, 63, 0, 0] } : d);
 /** ステージ C・E のヒツジには魔法を足してある。比較のために元へ戻す */
 const sheep = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...d, mst: 0, mstMax: 0 } : d);
-const RESTORE: Record<string, typeof sheep> = { E03: sheep, E05: sheep, E07: gigaSlash };
+/** ステージ T のウィッチの技は、魔法とメルトダウンに変えてある。比較のために大魔法と誘惑の鞭へ戻す */
+const witch = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ウィッチ' ? { ...d, atk: [10, 0, 0, 53, 0, 0] } : d);
+const RESTORE: Record<string, typeof sheep> = { E03: sheep, E05: sheep, E07: gigaSlash, E20: witch };
 /** 'init' または 'E01' など */
 export const bodies = (f: string): Body[] => (f === 'init' ? init as Record<string, unknown>[] : STAGES[Number(f.slice(1)) - 1].enemies)
   .map(original).map(RESTORE[f] ?? ((d) => d)).map(Body.from);

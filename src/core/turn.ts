@@ -21,6 +21,8 @@ export async function turnChange(player: boolean): Promise<void> {
     status(b, 'OIL', 10);
     status(b, 'CHARM', 6);
     status(b, ctx.sleeping, 1);
+    // 防御低下は消えない。ほかの印が出ていなければ、その印を出す
+    if (b.isType('GUARD_DOWN') && V.get(5, 0, b.x, b.y) === 0) V.set(5, 0, b.x, b.y, 13);
     if (b.isType('S_WAIT')) {
       b.setTypeState('S_WAIT', false);
       if (b.isType('CHARM') || isSleeping(b)) b.setTypeState('S_LOCK', true);

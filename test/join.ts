@@ -7,7 +7,7 @@ import { STAGES } from '../src/ui/stages';
 import { ctx } from '../src/core/context';
 import { Body } from '../src/core/types';
 import { Attack } from '../src/core/attack';
-import { Equip, addJoinSkills, fixSwordMaster, keepOwnSkills, skillList } from '../src/core/equip';
+import { Equip, addJoinSkills, fixOwnSkills, keepOwnSkills, skillList } from '../src/core/equip';
 
 ctx.attacks = attackData;
 const id = (name) => attackData.findIndex((a) => a.name === name), air = id('空裂斬'), giga = id('ギガスラッシュ');
@@ -15,7 +15,7 @@ const all = () => STAGES.flatMap((s) => s.enemies).map(Body.from);
 const find = (name) => all().filter((b) => b.kind === 'CHARA' && b.name === name);
 const place = (b) => Object.assign(b, { x: 1, y: 1, goalX: 1, goalY: 1, color: 'BLUE' });
 /** キャンプに入るたびに行う処理 */
-const camp = (b) => { fixSwordMaster([b]); keepOwnSkills([b], all()); addJoinSkills([b]); new Equip([b]).equip(b); return b; };
+const camp = (b) => { fixOwnSkills([b]); keepOwnSkills([b], all()); addJoinSkills([b]); new Equip([b]).equip(b); return b; };
 const job = (name, exp = 200) => Object.assign(all().find((b) => b.name === '職：' + name), { x: 2, y: 1, color: 'GREEN', exp });
 
 assert.deepEqual(find('ソードマスター').map((b) => b.atk[3]), [air, air]);
@@ -44,9 +44,9 @@ for (const [name, skill] of [['シルク', giga], ['ヒツジ', dream], ['レオ
   assert.deepEqual(camp(b).atk.slice(7), [skill, 0], name);
 }
 // ほかのキャラは変えない
-for (const b of all().filter((c) => c.kind === 'CHARA' && !['ソードマスター', 'シルク', 'ヒツジ', 'レオナ'].includes(c.name))) {
+for (const b of all().filter((c) => c.kind === 'CHARA' && !['ソードマスター', 'シルク', 'ヒツジ', 'レオナ', 'ウィッチ'].includes(c.name))) {
   const before = JSON.stringify(b.atk);
-  fixSwordMaster([b]); addJoinSkills([b]);
+  fixOwnSkills([b]); addJoinSkills([b]);
   assert.equal(JSON.stringify(b.atk), before, b.name);
 }
 // 技の効き目
@@ -85,6 +85,17 @@ slash.ba = unit({ mstMax: find('シルク')[0].mstMax });
 let shots = 0;
 while (slash.hasEnergy()) { slash.useEnergy(); shots++; }
 assert.equal(shots, 3);
+// タックル: 剣の1.5倍の威力で、防御を1消費する。敵も味方も同じ技を使う
+for (const [name, tackle, element] of [['イフリート', 'フレイムタックル', 'FIRE'], ['サスカッチ', 'アイスタックル', 'ICE']]) {
+  const n = id(tackle), b = unit(), a = real(n);
+  assert.ok(find(name).every((c) => c.atk[3] === n && camp(place(c)).atk[7] === n), name);
+  assert.equal(a.total(unit()), Math.trunc(real(sword).total(unit()) * 1.5));
+  assert.equal(a.total(unit({}, [element + '_0'])), 0);
+  a.ba = b; a.useEnergy();
+  assert.equal(b.def, 4);
+  a.ba = unit({ defMax: 0 });
+  assert.equal(a.hasEnergy(), false);
+}
 // 消費: 命中1と魔法2。足りないと使えない
 for (const [n, k, max, cost] of [[dream, 'hit', 'hitMax', 1], [thrust, 'mst', 'mstMax', 2]]) {
   const b = unit(), a = attack(n, b), before = b[k];

@@ -2295,7 +2295,8 @@
 		"effect": [
 			"THUNDER",
 			"TAME",
-			"DAMAGE_200"
+			"DAMAGE_200",
+			"HIT_4"
 		],
 		"energyCost": 4,
 		"energyType": "MST",

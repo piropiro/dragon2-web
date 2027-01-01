@@ -23,6 +23,9 @@ for (const name of AIMED) {
   assert.equal(make(a, 12, foe).isHit(), false, name);
   assert.equal(make(a, 30, foe).isHit(), true, name);
 }
+// サンダーストームは必中ではなく命中+4
+const storm = at('サンダーストーム'), foe = unit(20, 14);
+assert.equal(make(storm, 18, foe).hitValue(foe, false), make(magic, 18, foe).hitValue(foe, false) + 4);
 // ほかの技の必中は原作のまま
 attacks.forEach((a, i) => { if (!AIMED.includes(a.name)) assert.equal(a.effect.includes('HICHU'), attackData[i].effect.includes('HICHU'), a.name); });
 for (const name of ['ゼロキャノン', 'ブリザード', 'スパーク', 'ナイトメア', 'リフレクト']) assert.ok(at(name).effect.includes('HICHU'), name);

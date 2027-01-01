@@ -16,6 +16,8 @@ export const attackData = attacks.map((a) => {
   if (AIMED.includes(a.name)) return { ...a, effect: a.effect.map((e) => (e === 'HIT_4' ? 'HICHU' : e)) };
   // タックルは威力1.5倍・防御を1消費に変えてある
   if (['フレイムタックル', 'アイスタックル'].includes(a.name)) return { ...a, energyType: 'NONE', energyCost: 0, effect: a.effect.filter((e) => e !== 'DAMAGE_150') };
+  // サンダーストームは命中+4を足してある
+  if (a.name === 'サンダーストーム') return { ...a, effect: a.effect.filter((e) => e !== 'HIT_4') };
   const c = ORIGINAL_EFFECT[a.name];
   return c ? { ...a, energyCost: 2, effect: a.effect.map((e) => (e === c[0] ? c[1] : e)) } : a;
 });

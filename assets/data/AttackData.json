@@ -2716,7 +2716,6 @@
 		"attackN1": 6,
 		"damageType": "SWORD",
 		"effect": [
-			"HIT_4",
 			"SORA_200",
 			"SLEEP"
 		],

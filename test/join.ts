@@ -40,17 +40,17 @@ const unit = (o = {}, attrList = []) => {
 };
 const attack = (n, ba = unit()) => Object.assign(Object.create(Attack.prototype), { ba, data: attackData[n], effects: new Set(attackData[n].effect) });
 const bow = id('弓'), spear = id('槍');
-// 夢見の矢: 弓と同じ威力で4だけ当たりやすく、魔法が抵抗の2倍より高いときだけ眠る
+// 夢見の矢: 弓と同じ威力と当たりやすさで、魔法が抵抗の2倍より高いときだけ眠る
 assert.equal(attack(dream).total(unit()), attack(bow).total(unit()));
 const bird = unit({}, ['SORA']);
 assert.equal(attack(dream).total(bird), attack(dream).total(unit()) * 2);
 assert.equal(attack(dream).total(bird), attack(bow).total(bird));
-assert.equal(attack(dream).hitValue(unit({ misMax: 150 }), false), attack(bow).hitValue(unit({ misMax: 150 }), false) + 4);
+assert.equal(attack(dream).hitValue(unit({ misMax: 150 }), false), attack(bow).hitValue(unit({ misMax: 150 }), false));
 assert.equal(attack(dream).isPossible(unit(), 'SLEEP'), true);
 assert.equal(attack(dream).isPossible(unit({ mdfMax: 110 }), 'SLEEP'), false);
 assert.equal(attack(dream).isPossible(unit({}, ['ANTI_SLEEP']), 'SLEEP'), false);
 // 魔法が0だと誰も眠らせられないので、C・E のヒツジにも魔法がある
-assert.deepEqual(find('ヒツジ').map((b) => b.mstMax), [140, 140, 210]);
+assert.deepEqual(find('ヒツジ').map((b) => b.mstMax), [100, 100, 210]);
 // 軽歩の仲間の移動
 for (const [name, step] of [['ヒツジ', 4], ['ケットシ－', 5], ['ケルベロス', 4], ['イフリート', 4]]) for (const b of find(name)) assert.deepEqual([b.moveType, b.moveStep], ['LITE', step]);
 // 紅蓮突き: 槍の1.5倍で、火炎への強さ・弱さに左右される

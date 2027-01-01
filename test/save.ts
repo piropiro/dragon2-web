@@ -72,18 +72,11 @@ const final = Object.assign(new Progress(), { mapNum: 24, extraLevel: 2 });
 final.stageClear(26);
 assert.deepEqual(look(final), [[1, true], [2, false]]);
 assert.equal(Object.assign(new Progress(), { extraLevel: 16 }).enemyLevelAt(27), 0);
-// 周回数も記録に残り、ない古いデータは0回とみなす
-const kept = (f) => restore(broken((d) => { d.progress.cleared = t.cleared; f(d.progress); })).progress;
-assert.equal(kept((d) => { d.extraLevel = 2; }).extraLevel, 2);
-assert.deepEqual([kept((d) => { delete d.extraLevel; }).extraLevel, kept(() => {}).cleared], [0, t.cleared]);
+// 周回数も記録に残る
+const kept = restore(broken((d) => { d.progress.cleared = t.cleared; d.progress.extraLevel = 2; })).progress;
+assert.deepEqual([kept.extraLevel, kept.cleared], [2, t.cleared]);
 t.stageClear(1);
 assert.deepEqual([t.nexts, t.skipped], [[2], []]);
 
-// クリアの記録がない古いデータ
-const old = (f) => restore(broken((d) => { delete d.progress.cleared; f(d.progress); })).progress.cleared;
-assert.deepEqual(old((d) => { d.mapNum = 0; }), []);
-assert.deepEqual(old((d) => { d.mapNum = 5; }), [1, 2, 3, 5]);
-assert.deepEqual(old((d) => { d.mapNum = 6; }), [1, 2, 3, 4, 5, 6]);
-assert.equal(old((d) => { d.mapNum = 1; d.allClear = true; }).length, 26);
 assert.throws(() => restore(broken((d) => { d.progress.cleared = [99]; })), /セーブデータ/);
 console.log('save: OK');

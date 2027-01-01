@@ -539,8 +539,6 @@ class Game {
         const s = (0, save_1.restore)(data);
         this.progress = s.progress;
         this.clock = Date.now();
-        (0, equip_1.splitMaterials)(s.bodies);
-        (0, equip_1.fixDragonKiller)(s.bodies);
         this.equip = new equip_1.Equip(s.bodies);
         this.campStart();
     }
@@ -578,10 +576,7 @@ class Game {
     }
     campStart() {
         const V = context_1.ctx.V;
-        (0, equip_1.fixOwnSkills)(this.equip.bodies);
-        (0, equip_1.keepOwnSkills)(this.equip.bodies, makeBodies([...init_json_1.default, ...stages_1.STAGES.flatMap((s) => s.enemies)]));
-        (0, equip_1.addJoinSkills)(this.equip.bodies);
-        (0, equip_1.fixSheep)(this.equip.bodies);
+        (0, equip_1.keepOwnSkills)(this.equip.bodies);
         this.scene = 'camp';
         this.cards = null;
         this.large.visible = false;
@@ -1579,12 +1574,7 @@ exports.UnitMap = UnitMap;
 75:(module,exports,require)=>{"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Equip = exports.skillList = exports.slotCount = exports.isMaterial = void 0;
-exports.splitMaterials = splitMaterials;
 exports.keepOwnSkills = keepOwnSkills;
-exports.fixOwnSkills = fixOwnSkills;
-exports.addJoinSkills = addJoinSkills;
-exports.fixSheep = fixSheep;
-exports.fixDragonKiller = fixDragonKiller;
 exports.restrict = restrict;
 exports.randomizeEnemies = randomizeEnemies;
 const types_1 = require(72);
@@ -1597,84 +1587,19 @@ const isMaterial = (b) => b.kind === 'ITEM' && b.img >= 58 && b.img <= 60;
 exports.isMaterial = isMaterial;
 const slotCount = () => (context_1.ctx.materialSlot ? 5 : 4);
 exports.slotCount = slotCount;
-function splitMaterials(bodies) {
-    const at = (x, y) => bodies.find((b) => b.x === x && b.y === y);
-    const stash = (b) => {
-        for (const [x0, x1, rows] of [[14, 19, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]], [0, 13, [2, 3, 5, 6, 8, 9, 11, 12, 0]]]) {
-            for (const y of rows)
-                for (let x = x0; x <= x1; x++)
-                    if (!at(x, y)) {
-                        b.x = x;
-                        b.y = y;
-                        return;
-                    }
-        }
-    };
-    for (const x of [1, 8])
-        for (const y of [1, 4, 7, 10]) {
-            const loose = at(x + 5, y), item = at(x + 4, y);
-            if (loose && !(0, exports.isMaterial)(loose))
-                stash(loose);
-            if (!item || !(0, exports.isMaterial)(item))
-                continue;
-            const other = at(x + 5, y);
-            if (other)
-                stash(other);
-            item.x = x + 5;
-            const owner = at(x, y);
-            if (owner?.kind === 'CHARA' && owner.atk[5] !== 0 && owner.atk[5] === item.atk[0]) {
-                owner.atk[6] = owner.atk[5];
-                owner.atk[5] = 0;
-            }
-        }
-}
 const OWN = 7, SKILL_SLOTS = 9;
-function keepOwnSkills(bodies, sources) {
-    const same = (a, b) => ['HERO', 'SISTER'].some((t) => a.attrList.includes(t) && b.attrList.includes(t)) || (a.name === b.name && a.img === b.img);
+const JOIN_SKILLS = { シルク: 63, ヒツジ: 136, レオナ: 137 };
+function keepOwnSkills(bodies) {
     for (const b of bodies) {
-        if (b.kind !== 'CHARA' || b.atk.length >= SKILL_SLOTS)
+        if (b.kind !== 'CHARA' || b.atk.length === SKILL_SLOTS)
             continue;
-        const found = sources.filter((s) => s.kind === 'CHARA' && same(s, b)).map((s) => [s.atk[3], s.atk[4]].filter((n) => n !== 0));
-        const own = found.find((l) => l.some((n) => n === b.atk[3] || n === b.atk[4])) ?? found[0] ?? [];
-        const job = [b.atk[3], b.atk[4]].filter((n) => n !== 0 && !own.includes(n));
-        b.atk = [b.atk[0], b.atk[1], b.atk[2], job[0] ?? 0, job[1] ?? 0, b.atk[5], b.atk[6] ?? 0, own[0] ?? 0, own[1] ?? 0];
-    }
-}
-const AIR_SLASH = 121, GIGA_SLASH = 63, DREAM_ARROW = 136, CRIMSON_THRUST = 137, CHARM_WHIP = 53, MELTDOWN = 138;
-const REPLACED = { ソードマスター: [GIGA_SLASH, AIR_SLASH], ウィッチ: [CHARM_WHIP, MELTDOWN] };
-function fixOwnSkills(bodies) {
-    for (const b of bodies) {
-        const c = b.kind === 'CHARA' ? REPLACED[b.name] : undefined;
-        if (c)
-            b.atk = b.atk.map((n) => (n === c[0] ? c[1] : n));
-    }
-}
-const JOIN_SKILLS = { シルク: GIGA_SLASH, ヒツジ: DREAM_ARROW, レオナ: CRIMSON_THRUST };
-function addJoinSkills(bodies) {
-    for (const b of bodies) {
-        const n = b.kind === 'CHARA' ? JOIN_SKILLS[b.name] : undefined;
-        if (n && !b.atk.includes(n))
-            b.atk[b.atk[OWN] === 0 ? OWN : OWN + 1] = n;
-    }
-}
-function fixSheep(bodies) {
-    for (const b of bodies) {
-        if (b.kind !== 'CHARA' || b.name !== 'ヒツジ')
-            continue;
-        b.moveType = 'LITE';
-        b.moveStep = 5;
-        b.mstMax = Math.max(b.mstMax, 140);
+        const [basic, weapon, armor, a, c, item] = b.atk;
+        const own = [a, c, JOIN_SKILLS[b.name] ?? 0].filter((n) => n !== 0);
+        b.atk = [basic, weapon, armor, 0, 0, item, 0, own[0] ?? 0, own[1] ?? 0];
     }
 }
 const skillList = (b) => [b.atk[0], ...b.atk.slice(OWN), ...b.atk.slice(1, OWN)].filter((n) => n !== 0);
 exports.skillList = skillList;
-function fixDragonKiller(bodies) {
-    for (const b of bodies)
-        if (b.kind === 'WEPON' && b.atk[1] === 0 && b.atk[3] !== 0) {
-            b.atk[1] = b.atk[3];
-            b.atk[3] = 0;
-        }
-}
 const DOLL_SKILLS = 135;
 class Equip {
     bodies;
@@ -3848,10 +3773,6 @@ class Progress {
     }
 }
 exports.Progress = Progress;
-function guessCleared(p) {
-    const maps = Array.from({ length: exports.FINAL_MAP }, (_, i) => i + 1);
-    return maps.filter((m) => p.allClear || m === p.mapNum || (m < p.mapNum && ROUTES[m][0] !== ROUTES[p.mapNum][0]));
-}
 function stageName(map, first = false) {
     return first ? 'Tutorial' : map === exports.FINAL_MAP ? 'Final Stage' : map === exports.EXTRA_MAP ? 'Extra Stage' : 'Stage ' + String.fromCharCode(64 + map);
 }
@@ -3887,8 +3808,6 @@ function restore(data) {
         fail('mapNum');
     if (progress.enemyLevel < 0 || progress.extraLevel < 0)
         fail('enemyLevel');
-    if (data.progress.cleared === undefined)
-        progress.cleared = guessCleared(progress);
     if (!progress.cleared.every((m) => Number.isInteger(m) && m >= 1 && m <= exports.EXTRA_MAP))
         fail('cleared');
     if (!progress.items.every((s) => typeof s === 'string') || !progress.skills.every((n) => !!context_1.ctx.attacks[n]))
@@ -3901,7 +3820,7 @@ function restore(data) {
             fail(b.name);
         if (!['CHARA', 'CLASS', 'WEPON', 'ARMOR', 'ITEM', 'DOLL', 'WAZA'].includes(b.kind) || !['NONE', 'BLUE', 'RED', 'GREEN'].includes(b.color))
             fail(b.name);
-        if (![6, 7, 9].includes(b.atk.length) || !b.atk.every((n) => !!context_1.ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(types_1.ATTR_TEXT, a)))
+        if (![6, 9].includes(b.atk.length) || !b.atk.every((n) => !!context_1.ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(types_1.ATTR_TEXT, a)))
             fail(b.name);
         if (b.x < 0 || b.x > 19 || b.y < 0 || b.y > 14 || b.img < 0 || b.img > 179 || b.hpMax < 0)
             fail(b.name);

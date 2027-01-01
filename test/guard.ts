@@ -8,11 +8,10 @@ import { Attack } from '../src/core/attack';
 import { Fight } from '../src/core/fight';
 import { UnitMap } from '../src/core/unitmap';
 import { Body, guard } from '../src/core/types';
-import { fixOwnSkills, keepOwnSkills } from '../src/core/equip';
+import { keepOwnSkills } from '../src/core/equip';
 import { turnChange } from '../src/core/turn';
 
 const id = (name) => attacks.findIndex((a) => a.name === name), melt = id('メルトダウン');
-assert.equal(melt, 138, '技の番号はセーブデータに残るので、前の技の後ろに加える');
 const icons = new Map();
 // ターンの処理は待ちが入る。ほかのテストと ctx を取り合わないよう、全部終わってから動かす
 const run = async () => {
@@ -53,14 +52,12 @@ const run = async () => {
   // 出撃し直すと元に戻り、前の分は残らない
   b.newType(); assert.equal(guard(b), 11);
   await attack(melt).addEffects(b); assert.equal(guard(b), 6);
-  // ウィッチ: 敵も同じ技。前に仲間にしたウィッチの誘惑の鞭も替わる
-  const all = () => e20.map(Body.from), whip = id('誘惑の鞭'), witch = () => all().find((b) => b.name === 'ウィッチ');
+  // ウィッチ: 敵も味方も同じ技
+  const all = () => e20.map(Body.from), witch = () => all().find((b) => b.name === 'ウィッチ');
   assert.deepEqual(witch().atk, [id('魔法'), 0, 0, melt, 0, 0]);
-  for (const atk of [witch().atk, [10, 0, 0, whip, 0, 0], [10, 0, 0, 0, 0, 0, 0, whip, 0]]) {
-    const b = Object.assign(witch(), { atk: [...atk] });
-    fixOwnSkills([b]); keepOwnSkills([b], all());
-    assert.deepEqual([b.atk[3], b.atk[4], b.atk[7], b.atk[8]], [0, 0, melt, 0]);
-  }
+  const friend = witch();
+  keepOwnSkills([friend]);
+  assert.deepEqual(friend.atk, [id('魔法'), 0, 0, 0, 0, 0, 0, melt, 0]);
   // 敵のウィッチは大魔法を持たない。ダメージが同じ魔法より、防御が残っている相手へのメルトダウンを選ぶ
   ctx.attacks = attacks; ctx.uw = { selectPanel() {}, setTPanel() {} };
   for (const [attrs, name, guardLoss = 0] of [[[], 'メルトダウン'], [['GUARD_DOWN'], 'メルトダウン', 5], [['GUARD_DOWN'], '魔法', 11]]) {

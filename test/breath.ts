@@ -10,7 +10,6 @@ import { Equip } from '../src/core/equip';
 
 ctx.attacks = attackData; ctx.V = { get: () => 0 };
 const find = (name) => attackData.findIndex((a) => a.name === name), skill = find('ドラゴンブレス');
-assert.equal(skill, 135, '技の番号はセーブデータに残るので、前の技の後ろに加える');
 const body = (attrList = []) => {
   const b = Object.assign(new Body(), { kind: 'CHARA', strMax: 300, mstMax: 300, defMax: 100, mdfMax: 100, hitMax: 200, misMax: 100, hpMax: 50, attrList });
   b.setMax(); b.newType();

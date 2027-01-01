@@ -12,78 +12,21 @@ export const isMaterial = (b: Body): boolean => b.kind === 'ITEM' && b.img >= 58
 /** キャラの右に並ぶ装備の数: 職業・武器・防具・小物・マテリアル */
 export const slotCount = (): number => (ctx.materialSlot ? 5 : 4);
 
-/** マテリアルの枠がなかった頃の配置を、今の枠に合わせる。何度呼んでも結果は同じ */
-export function splitMaterials(bodies: Body[]): void {
-  const at = (x: number, y: number): Body | undefined => bodies.find((b) => b.x === x && b.y === y);
-  /** 倉庫の空きへ。いっぱいなら編成の行の間に置く */
-  const stash = (b: Body): void => {
-    for (const [x0, x1, rows] of [[14, 19, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]], [0, 13, [2, 3, 5, 6, 8, 9, 11, 12, 0]]] as [number, number, number[]][]) {
-      for (const y of rows) for (let x = x0; x <= x1; x++) if (!at(x, y)) { b.x = x; b.y = y; return; }
-    }
-  };
-  for (const x of [1, 8]) for (const y of [1, 4, 7, 10]) {
-    const loose = at(x + 5, y), item = at(x + 4, y);
-    if (loose && !isMaterial(loose)) stash(loose);
-    if (!item || !isMaterial(item)) continue;
-    const other = at(x + 5, y);
-    if (other) stash(other);
-    item.x = x + 5;
-    // 覚えていた固有技も引き継ぐ
-    const owner = at(x, y);
-    if (owner?.kind === 'CHARA' && owner.atk[5] !== 0 && owner.atk[5] === item.atk[0]) { owner.atk[6] = owner.atk[5]; owner.atk[5] = 0; }
-  }
-}
-
 /** 固有技の枠。atk は 0 基本 / 1 武器 / 2 防具 / 3・4 職業 / 5 小物 / 6 マテリアル / 7・8 固有 */
 const OWN = 7, SKILL_SLOTS = 9;
-/**
- * 仲間が初めから持っている技を固有の枠へ移し、職業の技を覚えても消えないようにする。
- * すでに消えていた固有技は、仲間になる前のデータ（sources）から戻す。何度呼んでも結果は同じ
- */
-export function keepOwnSkills(bodies: Body[], sources: Body[]): void {
-  const same = (a: Body, b: Body): boolean => (['HERO', 'SISTER'] as const).some((t) => a.attrList.includes(t) && b.attrList.includes(t)) || (a.name === b.name && a.img === b.img);
+/** 敵のときは使わず、仲間になると覚える固有技 */
+const JOIN_SKILLS: Record<string, number> = { シルク: 63, ヒツジ: 136, レオナ: 137 }; // ギガスラッシュ、夢見の矢、紅蓮突き
+/** 仲間になったキャラの技を固有の枠へ移し、職業の技を覚えても消えないようにする。移し終えたキャラは変えない */
+export function keepOwnSkills(bodies: Body[]): void {
   for (const b of bodies) {
-    if (b.kind !== 'CHARA' || b.atk.length >= SKILL_SLOTS) continue;
-    const found = sources.filter((s) => s.kind === 'CHARA' && same(s, b)).map((s) => [s.atk[3], s.atk[4]].filter((n) => n !== 0));
-    // 同じ名前でも固有技が違うことがあるので、今持っている技と合うものを優先する
-    const own = found.find((l) => l.some((n) => n === b.atk[3] || n === b.atk[4])) ?? found[0] ?? [];
-    const job = [b.atk[3], b.atk[4]].filter((n) => n !== 0 && !own.includes(n));
-    b.atk = [b.atk[0], b.atk[1], b.atk[2], job[0] ?? 0, job[1] ?? 0, b.atk[5], b.atk[6] ?? 0, own[0] ?? 0, own[1] ?? 0];
-  }
-}
-const AIR_SLASH = 121, GIGA_SLASH = 63, DREAM_ARROW = 136, CRIMSON_THRUST = 137, CHARM_WHIP = 53, MELTDOWN = 138;
-/** 前に仲間にしたキャラの、差し替えた固有技。[前の技, 今の技] */
-const REPLACED: Record<string, [number, number]> = { ソードマスター: [GIGA_SLASH, AIR_SLASH], ウィッチ: [CHARM_WHIP, MELTDOWN] };
-/** 前に仲間にしたキャラの固有技を、今のものにそろえる。keepOwnSkills より先に呼ぶ */
-export function fixOwnSkills(bodies: Body[]): void {
-  for (const b of bodies) {
-    const c = b.kind === 'CHARA' ? REPLACED[b.name] : undefined;
-    if (c) b.atk = b.atk.map((n) => (n === c[0] ? c[1] : n));
-  }
-}
-/** 敵のときは使わず、仲間になると覚える固有技。keepOwnSkills の後に呼ぶ */
-const JOIN_SKILLS: Record<string, number> = { シルク: GIGA_SLASH, ヒツジ: DREAM_ARROW, レオナ: CRIMSON_THRUST };
-export function addJoinSkills(bodies: Body[]): void {
-  for (const b of bodies) {
-    const n = b.kind === 'CHARA' ? JOIN_SKILLS[b.name] : undefined;
-    if (n && !b.atk.includes(n)) b.atk[b.atk[OWN] === 0 ? OWN : OWN + 1] = n;
-  }
-}
-/** 前に仲間にしたヒツジの移動を、今のものにそろえる。魔法は、今の初めの値より低ければ上げる */
-export function fixSheep(bodies: Body[]): void {
-  for (const b of bodies) {
-    if (b.kind !== 'CHARA' || b.name !== 'ヒツジ') continue;
-    b.moveType = 'LITE'; b.moveStep = 5;
-    b.mstMax = Math.max(b.mstMax, 140);
+    if (b.kind !== 'CHARA' || b.atk.length === SKILL_SLOTS) continue;
+    const [basic, weapon, armor, a, c, item] = b.atk;
+    const own = [a, c, JOIN_SKILLS[b.name] ?? 0].filter((n) => n !== 0);
+    b.atk = [basic, weapon, armor, 0, 0, item, 0, own[0] ?? 0, own[1] ?? 0];
   }
 }
 /** 一覧に出す技。固有技を基本の技のすぐ後に並べる */
 export const skillList = (b: Body): number[] => [b.atk[0], ...b.atk.slice(OWN), ...b.atk.slice(1, OWN)].filter((n) => n !== 0);
-
-/** 直す前に手に入れたドラゴンキラーの「竜斬り」を、武器の技として覚えられる場所へ移す */
-export function fixDragonKiller(bodies: Body[]): void {
-  for (const b of bodies) if (b.kind === 'WEPON' && b.atk[1] === 0 && b.atk[3] !== 0) { b.atk[1] = b.atk[3]; b.atk[3] = 0; }
-}
 
 /** 原作の技の数。ドールの材料から技を決める計算に使う。技を増やしても、同じ材料から同じ技が出るように固定する */
 const DOLL_SKILLS = 135;

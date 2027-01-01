@@ -82,15 +82,6 @@ export class Progress {
   }
 }
 
-/**
- * クリアの記録がない古いセーブデータのために、進み具合から推定する。
- * 分かれ道でどちらを通ったかは残っていないので、今いる場所より前は両方をクリア済みとみなす
- */
-function guessCleared(p: Progress): number[] {
-  const maps = Array.from({ length: FINAL_MAP }, (_, i) => i + 1);
-  return maps.filter((m) => p.allClear || m === p.mapNum || (m < p.mapNum && ROUTES[m][0] !== ROUTES[p.mapNum][0]));
-}
-
 export function stageName(map: number, first = false): string {
   return first ? 'Tutorial' : map === FINAL_MAP ? 'Final Stage' : map === EXTRA_MAP ? 'Extra Stage' : 'Stage ' + String.fromCharCode(64 + map);
 }
@@ -132,7 +123,6 @@ export function restore(data: unknown): { progress: Progress; bodies: Body[]; sa
   const progress = fill(new Progress(), data.progress);
   if (!ROUTES[progress.mapNum]) fail('mapNum');
   if (progress.enemyLevel < 0 || progress.extraLevel < 0) fail('enemyLevel');
-  if (data.progress.cleared === undefined) progress.cleared = guessCleared(progress);
   if (!progress.cleared.every((m) => Number.isInteger(m) && m >= 1 && m <= EXTRA_MAP)) fail('cleared');
   if (!progress.items.every((s) => typeof s === 'string') || !progress.skills.every((n) => !!ctx.attacks[n])) fail('記録');
 
@@ -141,7 +131,7 @@ export function restore(data: unknown): { progress: Progress; bodies: Body[]; sa
     const b = fill(new Body(), src);
     if (b.name.length > 40 || !Object.hasOwn(MOVE_TYPES, b.moveType)) fail(b.name);
     if (!['CHARA', 'CLASS', 'WEPON', 'ARMOR', 'ITEM', 'DOLL', 'WAZA'].includes(b.kind) || !['NONE', 'BLUE', 'RED', 'GREEN'].includes(b.color)) fail(b.name);
-    if (![6, 7, 9].includes(b.atk.length) || !b.atk.every((n) => !!ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(ATTR_TEXT, a))) fail(b.name);
+    if (![6, 9].includes(b.atk.length) || !b.atk.every((n) => !!ctx.attacks[n]) || !b.attrList.every((a) => Object.hasOwn(ATTR_TEXT, a))) fail(b.name);
     if (b.x < 0 || b.x > 19 || b.y < 0 || b.y > 14 || b.img < 0 || b.img > 179 || b.hpMax < 0) fail(b.name);
     b.newType();
     return b;

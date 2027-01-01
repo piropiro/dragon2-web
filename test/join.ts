@@ -7,7 +7,7 @@ import { STAGES } from '../src/ui/stages';
 import { ctx } from '../src/core/context';
 import { Body } from '../src/core/types';
 import { Attack } from '../src/core/attack';
-import { Equip, addJoinSkills, fixOwnSkills, fixSheep, keepOwnSkills, skillList } from '../src/core/equip';
+import { Equip, keepOwnSkills, skillList } from '../src/core/equip';
 
 ctx.attacks = attackData;
 const id = (name) => attackData.findIndex((a) => a.name === name), air = id('空裂斬'), giga = id('ギガスラッシュ');
@@ -15,12 +15,11 @@ const all = () => STAGES.flatMap((s) => s.enemies).map(Body.from);
 const find = (name) => all().filter((b) => b.kind === 'CHARA' && b.name === name);
 const place = (b) => Object.assign(b, { x: 1, y: 1, goalX: 1, goalY: 1, color: 'BLUE' });
 /** キャンプに入るたびに行う処理 */
-const camp = (b) => { fixOwnSkills([b]); keepOwnSkills([b], all()); addJoinSkills([b]); new Equip([b]).equip(b); return b; };
+const camp = (b) => { keepOwnSkills([b]); new Equip([b]).equip(b); return b; };
 const job = (name, exp = 200) => Object.assign(all().find((b) => b.name === '職：' + name), { x: 2, y: 1, color: 'GREEN', exp });
 
 assert.deepEqual(find('ソードマスター').map((b) => b.atk[3]), [air, air]);
 const dream = id('夢見の矢'), thrust = id('紅蓮突き');
-assert.deepEqual([dream, thrust], [136, 137], '技の番号はセーブデータに残るので、前の技の後ろに加える');
 for (const [name, skill, count] of [['シルク', giga, 2], ['ヒツジ', dream, 3], ['レオナ', thrust, 2]]) {
   assert.equal(find(name).length, count);
   assert.ok(find(name).every((b) => !b.atk.includes(skill)), `敵の${name}は使わない`);
@@ -31,23 +30,6 @@ for (const [name, skill] of [['ソードマスター', air], ['シルク', giga]
   for (const j of ['スナイパー', 'ウィザード', 'ハンター']) { new Equip([b, job(j)]).equip(b); camp(b); }
   assert.deepEqual(b.atk.slice(7), [skill, 0], name);
   assert.equal(skillList(b).filter((n) => n === skill).length, 1);
-}
-// 前に仲間にした記録: 固有技の枠ができる前と後
-for (const atk of [[19, 0, 0, giga, 0, 0], [19, 0, 0, 0, 0, 0, 0, giga, 0]]) {
-  const b = camp(place(Object.assign(find('ソードマスター')[0], { atk })));
-  assert.ok(!b.atk.includes(giga));
-  assert.deepEqual([b.atk[3], b.atk[4], b.atk[7], b.atk[8]], [0, 0, air, 0]);
-}
-for (const [name, skill] of [['シルク', giga], ['ヒツジ', dream], ['レオナ', thrust]]) for (const own of [[], [0, 0, 0]]) {
-  const b = place(find(name)[0]);
-  b.atk = [b.atk[0], 0, 0, 0, 0, 0, ...own];
-  assert.deepEqual(camp(b).atk.slice(7), [skill, 0], name);
-}
-// ほかのキャラは変えない
-for (const b of all().filter((c) => c.kind === 'CHARA' && !['ソードマスター', 'シルク', 'ヒツジ', 'レオナ', 'ウィッチ'].includes(c.name))) {
-  const before = JSON.stringify(b.atk);
-  fixOwnSkills([b]); addJoinSkills([b]);
-  assert.equal(JSON.stringify(b.atk), before, b.name);
 }
 // 技の効き目
 ctx.V = { get: () => 0 };
@@ -69,16 +51,8 @@ assert.equal(attack(dream).isPossible(unit({ mdfMax: 110 }), 'SLEEP'), false);
 assert.equal(attack(dream).isPossible(unit({}, ['ANTI_SLEEP']), 'SLEEP'), false);
 // 魔法が0だと誰も眠らせられないので、C・E のヒツジにも魔法がある
 assert.deepEqual(find('ヒツジ').map((b) => b.mstMax), [140, 140, 210]);
-// ヒツジは移動5の軽歩。前に仲間にした遅いヒツジもそろえ、ほかのキャラは変えない
-const pace = (b) => [b.moveType, b.moveStep];
-for (const b of find('ヒツジ')) assert.deepEqual(pace(b), ['LITE', 5]);
-const slow = Object.assign(new Body(), { name: 'ヒツジ', moveType: 'HEAVY', moveStep: 4 }), other = Object.assign(new Body(), { name: 'レオナ', moveType: 'HEAVY', moveStep: 4 });
-fixSheep([slow, other]);
-assert.deepEqual([slow.mstMax, other.mstMax], [140, 0]);
-const grown = Object.assign(new Body(), { name: 'ヒツジ', mstMax: 175 });
-fixSheep([grown]);
-assert.equal(grown.mstMax, 175, '育っていればそのまま');
-assert.deepEqual([pace(slow), pace(other)], [['LITE', 5], ['HEAVY', 4]]);
+// ヒツジは移動5の軽歩
+for (const b of find('ヒツジ')) assert.deepEqual([b.moveType, b.moveStep], ['LITE', 5]);
 // 紅蓮突き: 槍の1.5倍で、火炎への強さ・弱さに左右される
 const fire = (...a) => attack(thrust).total(unit({}, a)), plain = attack(spear).total(unit());
 assert.equal(fire(), Math.trunc(plain * 1.5));

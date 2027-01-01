@@ -51,8 +51,8 @@ assert.equal(attack(dream).isPossible(unit({ mdfMax: 110 }), 'SLEEP'), false);
 assert.equal(attack(dream).isPossible(unit({}, ['ANTI_SLEEP']), 'SLEEP'), false);
 // 魔法が0だと誰も眠らせられないので、C・E のヒツジにも魔法がある
 assert.deepEqual(find('ヒツジ').map((b) => b.mstMax), [140, 140, 210]);
-// ヒツジは移動4、ケットシーは移動5の軽歩
-for (const [name, step] of [['ヒツジ', 4], ['ケットシ－', 5]]) for (const b of find(name)) assert.deepEqual([b.moveType, b.moveStep], ['LITE', step]);
+// 軽歩の仲間の移動
+for (const [name, step] of [['ヒツジ', 4], ['ケットシ－', 5], ['ケルベロス', 4], ['イフリート', 4]]) for (const b of find(name)) assert.deepEqual([b.moveType, b.moveStep], ['LITE', step]);
 // 紅蓮突き: 槍の1.5倍で、火炎への強さ・弱さに左右される
 const fire = (...a) => attack(thrust).total(unit({}, a)), plain = attack(spear).total(unit());
 assert.equal(fire(), Math.trunc(plain * 1.5));

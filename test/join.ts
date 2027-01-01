@@ -7,7 +7,7 @@ import { STAGES } from '../src/ui/stages';
 import { ctx } from '../src/core/context';
 import { Body } from '../src/core/types';
 import { Attack } from '../src/core/attack';
-import { Equip, addJoinSkills, fixOwnSkills, keepOwnSkills, skillList } from '../src/core/equip';
+import { Equip, addJoinSkills, fixOwnSkills, fixSheep, keepOwnSkills, skillList } from '../src/core/equip';
 
 ctx.attacks = attackData;
 const id = (name) => attackData.findIndex((a) => a.name === name), air = id('空裂斬'), giga = id('ギガスラッシュ');
@@ -68,7 +68,17 @@ assert.equal(attack(dream).isPossible(unit(), 'SLEEP'), true);
 assert.equal(attack(dream).isPossible(unit({ mdfMax: 110 }), 'SLEEP'), false);
 assert.equal(attack(dream).isPossible(unit({}, ['ANTI_SLEEP']), 'SLEEP'), false);
 // 魔法が0だと誰も眠らせられないので、C・E のヒツジにも魔法がある
-assert.deepEqual(find('ヒツジ').map((b) => b.mstMax), [120, 120, 210]);
+assert.deepEqual(find('ヒツジ').map((b) => b.mstMax), [140, 140, 210]);
+// ヒツジは移動5の軽歩。前に仲間にした遅いヒツジもそろえ、ほかのキャラは変えない
+const pace = (b) => [b.moveType, b.moveStep];
+for (const b of find('ヒツジ')) assert.deepEqual(pace(b), ['LITE', 5]);
+const slow = Object.assign(new Body(), { name: 'ヒツジ', moveType: 'HEAVY', moveStep: 4 }), other = Object.assign(new Body(), { name: 'レオナ', moveType: 'HEAVY', moveStep: 4 });
+fixSheep([slow, other]);
+assert.deepEqual([slow.mstMax, other.mstMax], [140, 0]);
+const grown = Object.assign(new Body(), { name: 'ヒツジ', mstMax: 175 });
+fixSheep([grown]);
+assert.equal(grown.mstMax, 175, '育っていればそのまま');
+assert.deepEqual([pace(slow), pace(other)], [['LITE', 5], ['HEAVY', 4]]);
 // 紅蓮突き: 槍の1.5倍で、火炎への強さ・弱さに左右される
 const fire = (...a) => attack(thrust).total(unit({}, a)), plain = attack(spear).total(unit());
 assert.equal(fire(), Math.trunc(plain * 1.5));

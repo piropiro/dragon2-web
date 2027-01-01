@@ -1,4 +1,4 @@
-import { restore, stageName } from '../core/save';
+import { EXTRA_MAP, restore, stageName } from '../core/save';
 import type { Game, Result } from './game';
 import { SLOTS, readSlot, writeSlot } from './storage';
 
@@ -132,6 +132,7 @@ export function resultDialog(game: Game, r: Result): void {
   open(r.clear ? (r.last ? 'ALL CLEAR!!' : 'STAGE CLEAR') : 'GAME OVER', false,
     table([['ターン数', String(r.turn)], ['倒した数', String(r.kill)], ['手に入れたもの', r.items.map((b) => b.name).join('、') || 'なし']]),
     ...(r.lost > 0 ? [el('p', {}, `倉庫がいっぱいで、${r.lost}個は持ち帰れませんでした。`)] : []),
+    ...(r.last && game.progress.skipped.includes(EXTRA_MAP) ? [el('p', {}, '「ステージ」の一覧で Extra Stage が選べます。')] : []),
     ...(r.clear ? [] : [el('p', {}, 'この戦闘で得た経験値とアイテムは失われます。')]),
     list(button('キャンプへ', () => {
       if (r.clear) game.campStart(); else game.retry();

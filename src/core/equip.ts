@@ -69,6 +69,14 @@ export function addJoinSkills(bodies: Body[]): void {
     if (n && !b.atk.includes(n)) b.atk[b.atk[OWN] === 0 ? OWN : OWN + 1] = n;
   }
 }
+/** 前に仲間にしたヒツジの移動を、今のものにそろえる。魔法は、今の初めの値より低ければ上げる */
+export function fixSheep(bodies: Body[]): void {
+  for (const b of bodies) {
+    if (b.kind !== 'CHARA' || b.name !== 'ヒツジ') continue;
+    b.moveType = 'LITE'; b.moveStep = 5;
+    b.mstMax = Math.max(b.mstMax, 140);
+  }
+}
 /** 一覧に出す技。固有技を基本の技のすぐ後に並べる */
 export const skillList = (b: Body): number[] => [b.atk[0], ...b.atk.slice(OWN), ...b.atk.slice(1, OWN)].filter((n) => n !== 0);
 

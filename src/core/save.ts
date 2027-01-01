@@ -7,12 +7,16 @@ const ROUTES = [
   [16, 17], [16, 17], [18, 19], [18, 19], [20, 21], [20, 21], [22, 23], [22, 23], [24, 25], [24, 25], [26, 1], [26, 1], [1, 1],
 ];
 export const FINAL_MAP = 26;
+/** 最終ステージをクリアすると、ステージセレクトで選べるようになるおまけ。道筋には入らない */
+export const EXTRA_MAP = 27;
 
 /** ゲームの進み具合（SaveData.java） */
 export class Progress {
   mapNum = 0;
   enemyLevel = 0;
   reverse = false;
+  /** おまけをクリアした回数。最終ステージの周回とは別に数える */
+  extraLevel = 0;
   allClear = false;
   score = 0;
   turn = 0; dead = 0; kill = 0; item = 0; escape = 0; stage = 0;
@@ -32,21 +36,27 @@ export class Progress {
     const [l, r] = this.routes;
     return r > l ? [l, r] : [l];
   }
-  /** 分かれ道で選ばず、クリアしないまま通り過ぎたマップ。あとからいつでも行ける */
+  get extraOpen(): boolean { return this.cleared.includes(FINAL_MAP); }
+  /** 分かれ道で選ばず、クリアしないまま通り過ぎたマップと、まだクリアしていないおまけ。いつでも行ける */
   get skipped(): number[] {
-    const { cleared, nexts } = this, open = new Set(cleared.flatMap((m) => ROUTES[m]));
+    const { cleared, nexts } = this, open = new Set(cleared.flatMap((m) => ROUTES[m] ?? []));
+    if (this.extraOpen) open.add(EXTRA_MAP);
     return [...open].filter((m) => !cleared.includes(m) && !nexts.includes(m)).sort((a, b) => a - b);
   }
-  /** 周回が進みすぎたときは原作と同じ式で下げる */
-  getEnemyLevel(): number {
-    if (this.enemyLevel >= 16) this.enemyLevel = Math.trunc(this.enemyLevel / 8) - 2;
-    return this.enemyLevel;
+  /** そのマップの敵の周回数。進みすぎたときは原作と同じ式で下げる */
+  enemyLevelAt(map: number): number {
+    const k = map === EXTRA_MAP ? 'extraLevel' : 'enemyLevel';
+    if (this[k] >= 16) this[k] = Math.trunc(this[k] / 8) - 2;
+    return this[k];
   }
+  /** マップを上下左右逆にするか。周回ごとに入れ替わる */
+  reverseAt(map: number): boolean { return map === EXTRA_MAP ? this.extraLevel % 2 === 1 : this.reverse; }
   /** replay は前のステージを選び直したとき。次に行く場所は変えず、初めてのクリアだけをステージ数に数える */
   stageClear(map: number, replay = false): void {
     const isNew = !this.cleared.includes(map);
     if (isNew) this.cleared = [...this.cleared, map].sort((a, b) => a - b);
     if (isNew || !replay) this.stage++;
+    if (map === EXTRA_MAP) this.extraLevel++;
     if (replay) return;
     if (map === FINAL_MAP) {
       if (!this.allClear) { this.score = this.speedScore; this.allClear = true; }
@@ -82,7 +92,7 @@ function guessCleared(p: Progress): number[] {
 }
 
 export function stageName(map: number, first = false): string {
-  return first ? 'Tutorial' : map === FINAL_MAP ? 'Final Stage' : 'Stage ' + String.fromCharCode(64 + map);
+  return first ? 'Tutorial' : map === FINAL_MAP ? 'Final Stage' : map === EXTRA_MAP ? 'Extra Stage' : 'Stage ' + String.fromCharCode(64 + map);
 }
 
 export interface SaveData {
@@ -121,9 +131,9 @@ export function restore(data: unknown): { progress: Progress; bodies: Body[]; sa
   };
   const progress = fill(new Progress(), data.progress);
   if (!ROUTES[progress.mapNum]) fail('mapNum');
-  if (progress.enemyLevel < 0) fail('enemyLevel');
+  if (progress.enemyLevel < 0 || progress.extraLevel < 0) fail('enemyLevel');
   if (data.progress.cleared === undefined) progress.cleared = guessCleared(progress);
-  if (!progress.cleared.every((m) => Number.isInteger(m) && m >= 1 && m <= FINAL_MAP)) fail('cleared');
+  if (!progress.cleared.every((m) => Number.isInteger(m) && m >= 1 && m <= EXTRA_MAP)) fail('cleared');
   if (!progress.items.every((s) => typeof s === 'string') || !progress.skills.every((n) => !!ctx.attacks[n])) fail('記録');
 
   const bodies = data.bodies.map((src) => {

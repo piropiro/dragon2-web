@@ -8,7 +8,7 @@ import { AnimeData, AttackData, Body, GameColor, Point } from '../core/types';
 import { UnitWorks, ctx, isSleeping } from '../core/context';
 import { UnitMap } from '../core/unitmap';
 import { Attack } from '../core/attack';
-import { Equip, addJoinSkills, fixDragonKiller, fixOwnSkills, keepOwnSkills, randomizeEnemies, splitMaterials } from '../core/equip';
+import { Equip, addJoinSkills, fixDragonKiller, fixOwnSkills, fixSheep, keepOwnSkills, randomizeEnemies, splitMaterials } from '../core/equip';
 import { Material, Summon, Treasure } from '../core/field';
 import { enemyMove, isAuto } from '../core/enemy';
 import { turnChange } from '../core/turn';
@@ -174,6 +174,7 @@ export class Game implements UnitWorks, CampView {
     fixOwnSkills(this.equip.bodies);
     keepOwnSkills(this.equip.bodies, makeBodies([...initData, ...STAGES.flatMap((s) => s.enemies as unknown[])]));
     addJoinSkills(this.equip.bodies);
+    fixSheep(this.equip.bodies);
     this.scene = 'camp';
     this.cards = null;
     this.large.visible = false;
@@ -237,12 +238,12 @@ export class Game implements UnitWorks, CampView {
     const rows = parseMap(stage.map).slice(0, 15).map((r) => r.slice(0, 20));
     const units = makeBodies(stage.enemies).filter((b) => b.kind === 'CHARA' && !b.attrList.includes('SUMMON') && !this.equip.have(b))
       .map(({ x, y, img }) => ({ x, y, img }));
-    if (!this.progress.reverse) return { rows, units };
+    if (!this.progress.reverseAt(map)) return { rows, units };
     return { rows: rows.map((r) => r.reverse()).reverse(), units: units.map((u) => ({ x: 19 - u.x, y: 14 - u.y, img: u.img })) };
   }
 
   private stageStart(map: number): void {
-    const V = ctx.V, stage = STAGES[map - 1], { reverse, isFirst } = this.progress;
+    const V = ctx.V, stage = STAGES[map - 1], { isFirst } = this.progress, reverse = this.progress.reverseAt(map);
     this.scene = 'battle';
     this.camp = null;
     this.map = map;
@@ -256,7 +257,7 @@ export class Game implements UnitWorks, CampView {
     this.turn = 0;
     const players = this.equip.getPlayers();
     const enemies = makeBodies(stage.enemies);
-    randomizeEnemies(enemies, this.progress.getEnemyLevel());
+    randomizeEnemies(enemies, this.progress.enemyLevelAt(map));
     if (reverse) for (const b of enemies) {
       b.x = 19 - b.x; b.y = 14 - b.y;
       if (b.goalX !== 0 || b.goalY !== 0) { b.goalX = 19 - b.goalX; b.goalY = 14 - b.goalY; }
@@ -299,11 +300,14 @@ export class Game implements UnitWorks, CampView {
   private playArea(): { x: number; y: number; w: number; h: number } {
     const V = ctx.V;
     V.table(0, 0, 0, 2, Array.from({ length: 32 }, (_, i) => (i === TILE.BLACK ? 9999 : 1)));
-    let s = { x: 10, y: 7 };
-    V.each((x, y) => { if (V.get(0, 0, x, y) === TILE.START_BLUE) s = { x, y }; });
-    V.distance(0, s.x, s.y, 999);
+    const starts: Point[] = [];
+    V.each((x, y) => { if (V.get(0, 0, x, y) === TILE.START_BLUE) starts.push({ x, y }); });
     let [x0, y0, x1, y1] = [19, 14, 0, 0];
-    V.each((x, y) => { if (V.get(0, 3, x, y) < 999) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } });
+    // Extra Stage は、壁で分かれた2部屋から始まる
+    for (const s of starts.length > 0 ? starts : [{ x: 10, y: 7 }]) {
+      V.distance(0, s.x, s.y, 999);
+      V.each((x, y) => { if (V.get(0, 3, x, y) < 999) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } });
+    }
     x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(19, x1 + 1); y1 = Math.min(14, y1 + 1);
     return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
   }

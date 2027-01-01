@@ -20,11 +20,11 @@ const KINDS = {
 } as const;
 export type GroundKind = keyof typeof KINDS;
 
-/** ステージ A〜Y、最終ステージ、使っていない27番目の地面。地形（森、砂丘、海、溶岩など）の多さに合わせて選ぶ */
+/** ステージ A〜Y、最終ステージ、Extra Stage の地面。地形（森、砂丘、海、溶岩など）の多さに合わせて選ぶ */
 const STAGE_GROUND: GroundKind[] = [
   '草原', '砂漠', '草原', '草原', '砂浜', '秋の森', '草原', '湿地', '湿地', // A〜I
   'サンゴ礁', '火山', '砂漠', '石畳', '石畳', '火山', '雪原', '湿地', '森', // J〜R
-  'サンゴ礁', '石畳', '雪原', '砂漠', '雲', '湿地', '火山', '石畳', '火山', // S〜Y、最終、27番目
+  'サンゴ礁', '石畳', '雪原', '砂漠', '雲', '湿地', '火山', '石畳', '火山', // S〜Y、最終、Extra
 ];
 export const groundOf = (map: number): GroundKind => STAGE_GROUND[map - 1] ?? '草原';
 

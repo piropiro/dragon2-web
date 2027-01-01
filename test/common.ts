@@ -68,10 +68,17 @@ const MEMBERS: Record<string, Record<string, number>> = {
   イフリート: { moveStep: 5, str: 18, strMax: 180, hit: 21, hitMax: 210, mis: 12, misMax: 120 },
 };
 const member = (d: Record<string, unknown>): Record<string, unknown> => ({ ...d, ...MEMBERS[d.name as string] });
-const RESTORE: Record<string, typeof sheep> = { E03: sheep, E05: sheep, E07: gigaSlash, E13: member, E14: member, E15: member, E17: slow, E20: witch };
+/** ステージ E は、クリア報酬をポイズンダガーに変え、高速ねこの持ち物を職：ファイターからファイアソードに変えてある。ファイターはステージ A へ移した。比較のために元へ戻す */
+const isFighter = (d: Record<string, unknown>): boolean => d.name === '職：ファイター';
+const reward = (d: Record<string, unknown>): Record<string, unknown> => {
+  if (d.name === 'ファイアソード') return { ...d, x: 2, y: 3, goalX: 0, goalY: 0 };
+  if (d.name === 'ポイズンダガー') return { ...STAGES[0].enemies.find(isFighter), x: 17, y: 0, goalX: 16, goalY: 0 };
+  return sheep(d);
+};
+const RESTORE: Record<string, typeof sheep> = { E03: sheep, E05: reward, E07: gigaSlash, E13: member, E14: member, E15: member, E17: slow, E20: witch };
 /** 'init' または 'E01' など */
 export const bodies = (f: string): Body[] => (f === 'init' ? init as Record<string, unknown>[] : STAGES[Number(f.slice(1)) - 1].enemies)
-  .map(original).map(RESTORE[f] ?? ((d) => d)).map(Body.from);
+  .filter((d) => f !== 'E01' || !isFighter(d)).map(original).map(RESTORE[f] ?? ((d) => d)).map(Body.from);
 
 const count: Record<string, [number, number]> = {};
 export function check(kind: 'battle' | 'camp' | 'card', id: string, lines: string[]): void {

@@ -63,3 +63,19 @@ const moves = async (o) => {
 assert.equal(await moves({}), 0);
 assert.ok((await moves({ range: 6, limitTurn: 0 })) > 0);
 console.log('sheep: OK');
+// 宝の置き場所。ステージ E: 高速ねこを倒すとファイアソード、14ターンまでにクリアするとポイズンダガー
+// ステージ A: ガイコツ剣士を倒すと職：ファイター。ただし、もう持っていると出ない
+const gains = async (n, name, at, own = []) => {
+  turn = at; ctx.V = new UnitMap(6, 20, 15); ctx.V.load(0, 0, rows(n)); eq = new Equip(own);
+  ctx.V.each((x, y) => { if (ctx.V.get(0, 0, x, y) === 17) blue = { x, y }; });
+  const list = STAGES[n - 1].enemies.map(Body.from); randomizeEnemies(list);
+  const t = new Treasure(list);
+  t.fromHolder(list.find((b) => b.name === name));
+  await t.clearItem();
+  return t.sources.map((b) => b.name);
+};
+assert.deepEqual(await gains(5, '高速ねこ', 14), ['ファイアソード', 'ポイズンダガー']);
+assert.deepEqual(await gains(5, '高速ねこ', 15), []);
+assert.deepEqual(await gains(1, 'ガイコツ剣士', 14), ['職：ファイター']);
+assert.deepEqual(await gains(1, 'ガイコツ剣士', 14, bodies('init')), []);
+console.log('reward: OK');

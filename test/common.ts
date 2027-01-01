@@ -49,6 +49,7 @@ const ORIGINAL: Record<string, Record<string, unknown>> = {
   油玉: { attrList: ['FIRE_200'] },
   カーバンクル: { attrList: ['ICE_50'] },
   ゴールドクロス: { attrList: ['THUNDER_200', 'SWORD_50'] },
+  '職：シーフ': { attrList: ['ANTI_POISON', 'MOVE_UP_2'] },
 };
 const original = (d: Record<string, unknown>): Record<string, unknown> => ({
   ...d, ...ORIGINAL[d.name as string], ...(String(d.atk) === '60,123,0,0,0,0' ? { atk: [60, 0, 0, 123, 0, 0] } : {}),

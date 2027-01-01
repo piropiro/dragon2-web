@@ -416,7 +416,7 @@
 		"atk": [4, 127, 0, 0, 0, 0],
 		"attrList": [
 			"ANTI_POISON",
-			"MOVE_UP_2"
+			"MOVE_UP_1"
 		],
 		"attrSet": null,
 		"color": "GREEN",

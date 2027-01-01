@@ -55,12 +55,14 @@ const original = (d: Record<string, unknown>): Record<string, unknown> => ({
 });
 /** ステージ G のソードマスターの技は、F と同じものに変えてある。比較のために元へ戻す */
 const gigaSlash = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ソードマスター' ? { ...d, atk: [19, 0, 0, 63, 0, 0] } : d);
-/** ヒツジは移動を速くし、ステージ C・E では魔法も足してある。比較のために元へ戻す */
+/** ヒツジは移動を軽くし、ステージ C・E では魔法も足してある。比較のために元へ戻す */
 const slow = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...d, moveType: 'HEAVY', moveStep: 4 } : d);
 const sheep = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...slow(d), mst: 0, mstMax: 0 } : d);
 /** ステージ T のウィッチの技は、魔法とメルトダウンに変えてある。比較のために大魔法と誘惑の鞭へ戻す */
 const witch = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ウィッチ' ? { ...d, atk: [10, 0, 0, 53, 0, 0] } : d);
-const RESTORE: Record<string, typeof sheep> = { E03: sheep, E05: sheep, E07: gigaSlash, E17: slow, E20: witch };
+/** ケットシーは移動を速くしてある。比較のために元へ戻す */
+const cat = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ケットシ－' ? { ...d, moveStep: 3 } : d);
+const RESTORE: Record<string, typeof sheep> = { E03: sheep, E05: sheep, E07: gigaSlash, E13: cat, E17: slow, E20: witch };
 /** 'init' または 'E01' など */
 export const bodies = (f: string): Body[] => (f === 'init' ? init as Record<string, unknown>[] : STAGES[Number(f.slice(1)) - 1].enemies)
   .map(original).map(RESTORE[f] ?? ((d) => d)).map(Body.from);

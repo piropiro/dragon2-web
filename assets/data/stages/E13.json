@@ -374,7 +374,7 @@
 		"mdfMax": 30,
 		"mis": 9,
 		"misMax": 90,
-		"moveStep": 3,
+		"moveStep": 5,
 		"moveType": "LITE",
 		"mst": 18,
 		"mstMax": 180,

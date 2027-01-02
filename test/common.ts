@@ -18,6 +18,8 @@ export const attackData = attacks.map((a) => {
   if (['フレイムタックル', 'アイスタックル'].includes(a.name)) return { ...a, energyType: 'NONE', energyCost: 0, effect: a.effect.filter((e) => e !== 'DAMAGE_150') };
   // サンダーストームは命中+4を足してある
   if (a.name === 'サンダーストーム') return { ...a, effect: a.effect.filter((e) => e !== 'HIT_4') };
+  // 毒針は命中+4を外してある
+  if (a.name === '毒針') return { ...a, effect: ['HIT_4', ...a.effect] };
   const c = ORIGINAL_EFFECT[a.name];
   return c ? { ...a, energyCost: 2, effect: a.effect.map((e) => (e === c[0] ? c[1] : e)) } : a;
 });
@@ -50,6 +52,10 @@ const ORIGINAL: Record<string, Record<string, unknown>> = {
   油玉: { attrList: ['FIRE_200'] },
   カーバンクル: { attrList: ['ICE_50'] },
   ゴールドクロス: { attrList: ['THUNDER_200', 'SWORD_50'] },
+  ガイコツ剣士: { mis: 12, misMax: 120 },
+  重装ガイコツ: { mis: 12, misMax: 120 },
+  鉄格子: { mis: 10, misMax: 100 },
+  魔方陣: { mis: 10, misMax: 100 },
   '職：シーフ': { attrList: ['ANTI_POISON', 'MOVE_UP_2'] },
 };
 const original = (d: Record<string, unknown>): Record<string, unknown> => ({
@@ -57,9 +63,9 @@ const original = (d: Record<string, unknown>): Record<string, unknown> => ({
 });
 /** ステージ G のソードマスターの技は、F と同じものに変えてある。比較のために元へ戻す */
 const gigaSlash = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ソードマスター' ? { ...d, atk: [19, 0, 0, 63, 0, 0] } : d);
-/** ヒツジは移動を軽くし、ステージ C・E では魔法も足し、C では島から動かないようにしてある。比較のために元へ戻す */
+/** ヒツジは移動を軽くし、ステージ C・E では魔法と命中も上げ、C では島から動かないようにしてある。比較のために元へ戻す */
 const slow = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...d, moveType: 'HEAVY', moveStep: 4 } : d);
-const sheep = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...slow(d), mst: 0, mstMax: 0, range: 6, limitTurn: 0 } : d);
+const sheep = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ヒツジ' ? { ...slow(d), hit: 21, hitMax: 210, mst: 0, mstMax: 0, range: 6, limitTurn: 0 } : d);
 /** ステージ T のウィッチの技は、魔法とメルトダウンに変えてある。比較のために大魔法と誘惑の鞭へ戻す */
 const witch = (d: Record<string, unknown>): Record<string, unknown> => (d.name === 'ウィッチ' ? { ...d, atk: [10, 0, 0, 53, 0, 0] } : d);
 /** ステージ M〜O の仲間の、変えた能力の元の値。比較のために戻す */

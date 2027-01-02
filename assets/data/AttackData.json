@@ -781,7 +781,6 @@
 		"attackN1": 4,
 		"damageType": "SWORD",
 		"effect": [
-			"HIT_4",
 			"POISON",
 			"COMBO",
 			"COUNTER_ABLE"

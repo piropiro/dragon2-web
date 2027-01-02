@@ -38,6 +38,7 @@ export const rows = (n: number): number[][] => parse(STAGES[n - 1].map).map((r) 
 /** 武器・防具・小物の数字と能力、ドラゴンローブの数字と技、ドラゴンキラーの技の場所は原作から変えてある。比較のために元へ戻す */
 const ORIGINAL: Record<string, Record<string, unknown>> = {
   ラージシールド: { mis: 2, misMax: 20 },
+  ヘビーシールド: { mis: 1, misMax: 10 },
   ミニシールド: { hit: 0, hitMax: 0, mis: 1, misMax: 10 },
   マジックガード: { attrList: [], hit: 2, hitMax: 20, mis: 2, misMax: 20 },
   ドラゴンローブ: { atk: [17, 0, 0, 0, 0, 0], str: 3, strMax: 30, def: 2, defMax: 20, mst: 3, mstMax: 30, mdf: 2, mdfMax: 20, hit: 3, hitMax: 30, mis: 2, misMax: 20 },

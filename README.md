@@ -45,6 +45,7 @@ npm install
 npm run dev     # http://localhost:5173
 npm run build   # 型チェックと dist/index.html, docs/index.html の作成
 npm test        # 原作の計算結果との比較
+npm run verify  # テスト、ビルド、全ステージを選べる preview-allclear.html の作成をまとめて行う
 ```
 
 - `src/core` … 戦闘の計算。画面に依存しない。各ファイルの冒頭に対応する Java のクラス名がある
